@@ -10,54 +10,30 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Comparator;
 import java.util.List;
-
 @RestController
-
-
 @RequestMapping("/api/airports")
 public class AirportController {
 
-    private final AirportRepository airportRepository;
-    private final InMemoryFlightRepository flightRepository;
+    private final AirportService airportService;
 
-    public AirportController(AirportRepository airportRepository, InMemoryFlightRepository flightRepository) {
-        this.airportRepository = airportRepository;
-        this.flightRepository = flightRepository;
+    public AirportController(AirportService airportService) {
+        this.airportService = airportService;
     }
 
-
-
     @GetMapping
-    public List<Airport> all(){
-        return airportRepository.findAll();
+    public List<Airport> all() {
+        return airportService.all();
     }
 
     @GetMapping("/{code}")
-    public Airport byCode(@PathVariable String code){
-
-        Airport found = airportRepository.findByCode(code.toUpperCase());
-
-        if(found == null){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-
-        return found;
+    public Airport byCode(@PathVariable String code) {
+        return airportService.findByCode(code)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
-
 
     @GetMapping("/{code}/departures")
     public List<Flight> departures(@PathVariable String code) {
-        Airport airport = airportRepository.findByCode(code);
-        if (airport == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-
-        return flightRepository.findAll().stream()
-                .filter(flight -> flight.origin().equalsIgnoreCase(code))
-                .sorted(Comparator.comparing(Flight::departureTime))
-                .toList();
+        return airportService.departuresFor(code)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
-
-
-
 }

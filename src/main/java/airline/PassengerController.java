@@ -16,82 +16,45 @@ public class PassengerController {
 
 
 
-    private final PassengerRepository passengerRepository;
+    private final PassengerService passengerService;
 
-    public PassengerController(PassengerRepository passengerRepository) {
-        this.passengerRepository = passengerRepository;
+    public PassengerController(PassengerService passengerService) {
+        this.passengerService = passengerService;
     }
 
-
-    private PassengerResponse toResponse(Passenger passenger) {
-        return new PassengerResponse(
-                passenger.id(),
-                passenger.firstName(),
-                passenger.lastName(),
-                passenger.email(),
-                maskPassport(passenger.passportNumber())
-        );
-    }
-
-
-    //Creating a mask for the passport -> ******1234
-    private String maskPassport(String passportNumber) {
-        if (passportNumber == null || passportNumber.length() <= 4) {
-            return passportNumber;
-        }
-        int starsCount = passportNumber.length() - 4;
-        String stars = "*".repeat(starsCount);
-        String lastFour = passportNumber.substring(starsCount);
-        return stars + lastFour;
-    }
 
     @PostMapping("/passengers")
     public ResponseEntity<PassengerResponse> create(@RequestBody PassengerRequest request) {
-        Passenger saved = passengerRepository.save(request);
+
+        PassengerResponse saved = passengerService.create(request);
         URI location = URI.create("/api/passengers/" + saved.id());
-        return ResponseEntity.created(location).body(toResponse(saved));
+        return ResponseEntity.created(location).body(saved);
     }
+
 
     @GetMapping("/passengers")
     public List<PassengerResponse> passengers() {
-        return passengerRepository.findAll().stream()
-                .sorted(Comparator.comparingInt(Passenger::id)).map(this::toResponse).toList();
+        return passengerService.all();
     }
 
     @GetMapping("/passengers/{id}")
     public PassengerResponse byID(@PathVariable int id) {
 
-        if (id <= 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-
-        Passenger found = passengerRepository.findById(id);
-
-        if (found == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-
-        return toResponse(found);
+        return passengerService.byID(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PutMapping("/passengers/{id}")
     public PassengerResponse replace(@PathVariable int id, @RequestBody PassengerRequest request) {
-        Passenger updated = passengerRepository.update(id, request);
 
-        if (updated == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        return passengerService.replace(id,request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        return toResponse(updated);
     }
 
     @DeleteMapping("/passengers/{id}")
     public ResponseEntity<Void> delete(@PathVariable int id) {
-        Passenger removed = passengerRepository.remove(id);
 
-        if (removed == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        passengerService.delete(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
 
         return ResponseEntity.noContent().build();
     }

@@ -18,9 +18,9 @@ import java.util.List;
 public class AirportController {
 
     private final AirportRepository airportRepository;
-    private final FlightRepository flightRepository;
+    private final InMemoryFlightRepository flightRepository;
 
-    public AirportController(AirportRepository airportRepository,FlightRepository flightRepository) {
+    public AirportController(AirportRepository airportRepository, InMemoryFlightRepository flightRepository) {
         this.airportRepository = airportRepository;
         this.flightRepository = flightRepository;
     }

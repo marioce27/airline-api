@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airline control panel</title>
+<!--
+  A ready-made page that talks to YOUR backend, so you can see what you build.
+  You never need to edit this file. It contains no backend code.
+  Each section calls your endpoints and shows the request it sent and the raw response it got.
+-->
+<style>
+  :root {
+    --bg: #f3f5f8; --panel: #ffffff; --ink: #18212f; --muted: #5d6b7e; --line: #d9dfe8;
+    --accent: #0b5cad; --accent-ink: #ffffff; --ok: #1a7f4b; --bad: #b3261e; --warn: #8a5a00;
+    --code-bg: #0f1722; --code-ink: #d6e2f0; --row: #eef4fb; --locked: #f6f1e4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e141c; --panel: #17202b; --ink: #e6edf5; --muted: #9aa8ba; --line: #2a3644;
+      --accent: #5aa7f0; --accent-ink: #08121d; --ok: #4cc38a; --bad: #ff7b72; --warn: #e3b341;
+      --code-bg: #0a0f16; --code-ink: #c9d6e5; --row: #1d2a39; --locked: #241f12;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 16px; }
+  .bar { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px;
+         align-items: center; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  h1 #airlineSub { color: var(--muted); font-weight: 400; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
+            border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--ok); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+  label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+  input, select, button { font: inherit; color: var(--ink); background: var(--panel);
+         border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+  input { width: 110px; }
+  input.wide { width: 190px; }
+  button { cursor: pointer; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.ghost { background: transparent; color: var(--accent); }
+  button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+  button.small { padding: 2px 8px; font-size: 13px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  tbody tr.click { cursor: pointer; }
+  tbody tr.click:hover, tbody tr.sel { background: var(--row); }
+  .empty { color: var(--muted); padding: 10px 0; }
+  .locked { background: var(--locked); border: 1px dashed var(--warn); border-radius: 8px;
+            padding: 12px; color: var(--ink); margin-bottom: 8px; }
+  .locked b { color: var(--warn); }
+  .wire { margin-top: 12px; background: var(--code-bg); color: var(--code-ink); border-radius: 8px;
+          padding: 10px 12px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; overflow-x: auto; }
+  .wire:empty { display: none; }
+  .wire .req { color: #8ec7ff; white-space: pre-wrap; word-break: break-word; }
+  .wire .s2 { color: #7ee2a8; } .wire .s4 { color: #ffc46b; } .wire .s5 { color: #ff8f88; } .wire .s0 { color: #ff8f88; }
+  .wire .hdr { color: #b9c7d8; }
+  .wire pre { margin: 6px 0 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 12px; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; background: var(--panel); color: var(--ink); text-align: left; }
+  .chip.sel { border-color: var(--accent); background: var(--row); }
+  .chip small { display: block; color: var(--muted); }
+  .badge { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; border: 1px solid var(--line); }
+  .badge.SCHEDULED { color: var(--ok); border-color: var(--ok); }
+  .badge.CANCELLED { color: var(--bad); border-color: var(--bad); }
+  .exposed { color: var(--bad); font-weight: 600; }
+  .soon { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .soon div { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; color: var(--muted); }
+  .soon b { color: var(--ink); display: block; }
+  h3 { font-size: 13px; margin: 14px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><span id="airlineName" style="color:inherit;font-weight:inherit">Airline</span> control panel <span id="airlineSub">· your backend, live</span></h1>
+    <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">API status: checking…</span></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Flights</h2>
+    <p class="sub">Calls <code>GET /api/flights</code>. Click a row to load that flight.</p>
+    <div class="controls">
+      <label>Origin <input id="fOrigin" placeholder="any" maxlength="3"></label>
+      <label>Destination <input id="fDest" placeholder="any" maxlength="3"></label>
+      <label>Status
+        <select id="fStatus"><option value="">(any)</option><option>SCHEDULED</option><option>CANCELLED</option></select></label>
+      <label>Sort by
+        <select id="fSort"><option value="">(default)</option><option>id</option><option>flightNumber</option>
+          <option>departureTime</option><option>totalSeats</option></select></label>
+      <label>Order
+        <select id="fOrder"><option value="">(default)</option><option>asc</option><option>desc</option></select></label>
+      <label>Limit <input id="fLimit" type="number" placeholder="none"></label>
+      <button id="fGo">Search</button>
+      <button id="fReset" class="ghost">Reset</button>
+      <button id="fBad" class="ghost">Send a bad sort value</button>
+    </div>
+    <div id="flightsOut"></div>
+    <div class="wire" id="flightsWire"></div>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Flight details</h2>
+      <p class="sub">Calls <code>GET</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE /api/flights/{id}</code>.</p>
+      <div class="controls">
+        <label>Flight id <input id="dId" value="1"></label>
+        <button id="dGo">Look up</button>
+      </div>
+      <div id="detailOut"></div>
+      <div id="detailActions" hidden>
+        <div class="controls">
+          <button id="aCancel" class="ghost">Cancel flight</button>
+          <button id="aSchedule" class="ghost">Schedule again</button>
+          <label>New departure <input id="aTime" class="wide" type="datetime-local"></label>
+          <button id="aDelay" class="ghost">Delay</button>
+        </div>
+        <div class="controls">
+          <button id="aEdit" class="ghost">Edit</button>
+          <button id="aRemove" class="danger">Remove flight</button>
+        </div>
+        <div id="editForm" hidden>
+          <h3>Edit (sends PUT with all five fields)</h3>
+          <div class="controls">
+            <label>Flight number <input id="eNumber"></label>
+            <label>Origin <input id="eOrigin" maxlength="3"></label>
+            <label>Destination <input id="eDest" maxlength="3"></label>
+            <label>Departure <input id="eTime" class="wide" type="datetime-local"></label>
+            <label>Seats <input id="eSeats" type="number"></label>
+            <button id="eSave">Save changes</button>
+          </div>
+        </div>
+      </div>
+      <div class="wire" id="detailWire"></div>
+    </section>
+
+    <section>
+      <h2>Add a flight</h2>
+      <p class="sub">Calls <code>POST /api/flights</code> with a JSON body.</p>
+      <div class="controls">
+        <label>Flight number <input id="nNumber" value="AL500"></label>
+        <label>Origin <input id="nOrigin" value="TIA" maxlength="3"></label>
+        <label>Destination <input id="nDest" value="HEL" maxlength="3"></label>
+        <label>Departure <input id="nTime" class="wide" type="datetime-local" value="2027-04-10T06:45"></label>
+        <label>Seats <input id="nSeats" type="number" value="160"></label>
+        <button id="nGo">Add flight</button>
+      </div>
+      <div id="addOut"></div>
+      <div class="wire" id="addWire"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2>Airports</h2>
+      <p class="sub">Calls <code>GET /api/airports</code>. Click an airport for its departures board.</p>
+      <div id="airportsOut"></div>
+      <div class="wire" id="airportsWire"></div>
+    </section>
+    <section>
+      <h2 id="boardTitle">Departures board</h2>
+      <p class="sub">Calls <code>GET /api/airports/{code}/departures</code>.</p>
+      <div id="boardOut"><div class="empty">Pick an airport.</div></div>
+      <div class="wire" id="boardWire"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Passengers</h2>
+    <p class="sub">Calls <code>POST</code>, <code>GET</code> and <code>DELETE /api/passengers</code>.</p>
+    <div class="controls">
+      <label>First name <input id="pFirst" value="Arta"></label>
+      <label>Last name <input id="pLast" value="Hoxha"></label>
+      <label>Email <input id="pEmail" class="wide" value="arta.hoxha@example.com"></label>
+      <label>Passport number <input id="pPass" value="AB1234567"></label>
+      <button id="pGo">Register passenger</button>
+    </div>
+    <div id="passengersOut"></div>
+    <div class="wire" id="passengersWire"></div>
+  </section>
+
+  <section>
+    <h2>How your code is wired</h2>
+    <p class="sub">The objects Spring created from your classes, and what each one asks for in its constructor.
+      Read live from the running application.</p>
+    <div id="wiringOut"></div>
+  </section>
+
+  <section>
+    <h2>Coming in later stages</h2>
+    <p class="sub">These parts of the panel appear when their stage is built.</p>
+    <div class="soon">
+      <div><b>Error messages for bad input</b>Stage 4</div>
+      <div><b>Data that survives a restart</b>Stage 5</div>
+      <div><b>Bookings and standby list</b>Stage 6</div>
+      <div><b>Luggage check-in</b>Stage 6</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text;
+                                 if (cls) e.className = cls; return e; };
+let currentFlight = null;
+
+// Sends a request and shows the request line, the body sent, the status and the raw response in a "wire" box.
+async function call(method, url, wireId, body) {
+  const wire = $(wireId);
+  wire.replaceChildren(el('div', method + ' ' + url, 'req'));
+  const options = { method, headers: { 'Accept': 'application/json, text/plain' } };
+  if (body !== undefined) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+    wire.append(el('div', 'Content-Type: application/json', 'hdr'), el('div', JSON.stringify(body), 'req'));
+  }
+  let res, text;
+  try {
+    res = await fetch(url, options);
+    text = await res.text();
+  } catch (e) {
+    wire.append(el('div', 'No answer. Is AirlineApplication running?', 's0'));
+    return { ok: false, status: 0, data: null };
+  }
+  wire.append(el('div', res.status + ' ' + (res.statusText || ''), 's' + String(res.status)[0]));
+  const location = res.headers.get('Location');
+  if (location) wire.append(el('div', 'Location: ' + location, 'hdr'));
+  let data = null, shown = text;
+  try { data = JSON.parse(text); shown = JSON.stringify(data, null, 2); } catch (e) { data = text; }
+  wire.append(el('pre', shown || '(empty body)'));
+  return { ok: res.ok, status: res.status, data };
+}
+
+function locked(out, ticket, what) {
+  const box = el('div', null, 'locked');
+  box.append(el('b', 'Not built yet. '), document.createTextNode(what + ' unlocks with ticket ' + ticket + '.'));
+  out.replaceChildren(box);
+}
+// 404 = no such path, 405 = the path exists but not for this HTTP method. Both mean "this ticket is not built".
+const unbuilt = r => r.status === 404 || r.status === 405;
+
+function problem(out, r) {
+  out.replaceChildren(el('div', r.status === 0 ? 'The backend did not answer.'
+      : 'Your API answered ' + r.status + '. See the response below.', 'empty'));
+}
+
+function when(t) { return typeof t === 'string' ? t.replace('T', '  ').slice(0, 17) : String(t); }
+function toIso(local) { return local && local.length === 16 ? local + ':00' : local; }
+function toLocal(iso) { return typeof iso === 'string' ? iso.slice(0, 16) : ''; }
+
+function statusBadge(status) {
+  if (status == null) return el('span', '—');
+  return el('span', String(status), 'badge ' + String(status));
+}
+
+function flightTable(flights, onClick) {
+  if (!Array.isArray(flights)) return el('div', 'Expected a JSON array, got something else. See the response below.', 'empty');
+  if (flights.length === 0) return el('div', 'No flights match (an empty list).', 'empty');
+  const hasStatus = flights.some(f => f.status != null);
+  const wrap = el('div', null, 'scroll'), table = el('table'), head = el('tr'), body = el('tbody');
+  ['Id', 'Flight', 'From', 'To', 'Departure', 'Seats'].concat(hasStatus ? ['Status'] : []).forEach(h => head.append(el('th', h)));
+  flights.forEach(f => {
+    const tr = el('tr');
+    [f.id, f.flightNumber, f.origin, f.destination, when(f.departureTime), f.totalSeats]
+      .forEach(v => tr.append(el('td', v == null ? '—' : String(v))));
+    if (hasStatus) { const td = el('td'); td.append(statusBadge(f.status)); tr.append(td); }
+    if (onClick) {
+      tr.className = 'click';
+      tr.addEventListener('click', () => {
+        body.querySelectorAll('tr').forEach(r => r.classList.remove('sel')); tr.classList.add('sel'); onClick(f);
+      });
+    }
+    body.append(tr);
+  });
+  const thead = el('thead'); thead.append(head); table.append(thead, body); wrap.append(table);
+  return wrap;
+}
+
+async function loadStatus() {
+  let ok = false, text = '';
+  try { const res = await fetch('/api/status'); ok = res.ok; text = ok ? await res.text() : ''; } catch (e) {}
+  $('statusDot').classList.toggle('on', ok);
+  $('statusText').textContent = ok ? text : 'API status: no /api/status yet (ticket 1.1)';
+}
+
+async function loadFlights(extra) {
+  const params = new URLSearchParams();
+  const add = (k, v) => { if (v !== '' && v != null) params.set(k, v); };
+  add('origin', $('fOrigin').value.trim()); add('destination', $('fDest').value.trim());
+  add('status', $('fStatus').value);
+  add('sort', $('fSort').value); add('order', $('fOrder').value); add('limit', $('fLimit').value);
+  if (extra) Object.entries(extra).forEach(([k, v]) => params.set(k, v));
+  const query = params.toString();
+  const r = await call('GET', '/api/flights' + (query ? '?' + query : ''), 'flightsWire');
+  const out = $('flightsOut');
+  if (r.status === 404) return locked(out, '1.2', 'The flight list');
+  if (!r.ok) return problem(out, r);
+  out.replaceChildren(flightTable(r.data, f => { $('dId').value = f.id; loadDetail(); }));
+}
+
+function showFlight(f) {
+  currentFlight = f;
+  const out = $('detailOut'), dl = el('dl');
+  const rows = [['Flight', f.flightNumber], ['Route', f.origin + ' → ' + f.destination],
+                ['Departure', when(f.departureTime)], ['Seats', f.totalSeats], ['Id', f.id]];
+  rows.forEach(([k, v]) => dl.append(el('dt', k), el('dd', v == null ? '—' : String(v))));
+  if (f.status != null) { const dd = el('dd'); dd.append(statusBadge(f.status)); dl.append(el('dt', 'Status'), dd); }
+  out.replaceChildren(dl);
+  $('detailActions').hidden = false;
+  $('aTime').value = toLocal(f.departureTime);
+  $('eNumber').value = f.flightNumber ?? ''; $('eOrigin').value = f.origin ?? ''; $('eDest').value = f.destination ?? '';
+  $('eTime').value = toLocal(f.departureTime); $('eSeats').value = f.totalSeats ?? '';
+}
+
+async function loadDetail() {
+  const id = $('dId').value.trim();
+  const out = $('detailOut');
+  $('detailActions').hidden = true; $('editForm').hidden = true; currentFlight = null;
+  if (id === '') { out.replaceChildren(el('div', 'Type a flight id.', 'empty')); return; }
+  const r = await call('GET', '/api/flights/' + encodeURIComponent(id), 'detailWire');
+  if (!r.ok || typeof r.data !== 'object' || r.data === null) {
+    if (r.status === 404 && !(await fetch('/api/flights/1').then(x => x.ok).catch(() => false))
+        && !(await fetch('/api/flights').then(x => x.ok).catch(() => false)))
+      return locked(out, '1.3', 'Looking up one flight');
+    return problem(out, r);
+  }
+  showFlight(r.data);
+}
+
+// A change to the flight in the details card: send it, then show the result and refresh the table.
+async function changeFlight(method, body, ticket, what) {
+  if (!currentFlight) return;
+  const id = currentFlight.id;
+  const r = await call(method, '/api/flights/' + encodeURIComponent(id), 'detailWire', body);
+  const out = $('detailOut');
+  if (r.status === 405 || (r.status === 404 && method !== 'DELETE' && currentFlight)) {
+    if (r.status === 405) { locked(out, ticket, what); return; }
+  }
+  if (method === 'DELETE' && r.ok) {
+    out.replaceChildren(el('div', 'Flight ' + id + ' was removed. Press Remove flight again to see what a second DELETE returns.', 'empty'));
+    $('editForm').hidden = true;
+  } else if (r.ok && r.data && typeof r.data === 'object') {
+    showFlight(r.data);
+  } else if (!r.ok) {
+    problem(out, r);
+  }
+  loadFlights();
+}
+
+function editBody() {
+  return { flightNumber: $('eNumber').value.trim(), origin: $('eOrigin').value.trim(),
+           destination: $('eDest').value.trim(), departureTime: toIso($('eTime').value),
+           totalSeats: Number($('eSeats').value) };
+}
+
+async function addFlight() {
+  const body = { flightNumber: $('nNumber').value.trim(), origin: $('nOrigin').value.trim(),
+                 destination: $('nDest').value.trim(), departureTime: toIso($('nTime').value),
+                 totalSeats: Number($('nSeats').value) };
+  const r = await call('POST', '/api/flights', 'addWire', body);
+  const out = $('addOut');
+  if (unbuilt(r)) return locked(out, '2.1', 'Adding a flight');
+  if (!r.ok) return problem(out, r);
+  out.replaceChildren(el('div', 'Added. The new flight has id ' + (r.data && r.data.id) + '.', 'empty'));
+  if (r.data && r.data.id != null) { $('dId').value = r.data.id; }
+  loadFlights();
+}
+
+async function loadAirports() {
+  const r = await call('GET', '/api/airports', 'airportsWire');
+  const out = $('airportsOut');
+  if (r.status === 404) return locked(out, '1.6', 'The airport list');
+  if (!r.ok || !Array.isArray(r.data)) return problem(out, r);
+  const chips = el('div', null, 'chips');
+  r.data.forEach(a => {
+    const chip = el('button', a.code, 'chip');
+    chip.append(el('small', [a.city, a.country].filter(Boolean).join(', ')));
+    chip.addEventListener('click', () => {
+      chips.querySelectorAll('.chip').forEach(c => c.classList.remove('sel')); chip.classList.add('sel'); loadBoard(a);
+    });
+    chips.append(chip);
+  });
+  out.replaceChildren(chips);
+}
+
+async function loadBoard(airport) {
+  $('boardTitle').textContent = 'Departures board · ' + (airport.name || airport.code);
+  const r = await call('GET', '/api/airports/' + encodeURIComponent(airport.code) + '/departures', 'boardWire');
+  const out = $('boardOut');
+  if (!r.ok) return problem(out, r);
+  out.replaceChildren(flightTable(r.data, null));
+}
+
+function passengerTable(passengers) {
+  if (!Array.isArray(passengers)) return el('div', 'Expected a JSON array, got something else. See the response below.', 'empty');
+  if (passengers.length === 0) return el('div', 'No passengers yet (an empty list). Register one above.', 'empty');
+  const wrap = el('div', null, 'scroll'), table = el('table'), head = el('tr'), body = el('tbody');
+  ['Id', 'First name', 'Last name', 'Email', 'Passport', ''].forEach(h => head.append(el('th', h)));
+  passengers.forEach(p => {
+    const tr = el('tr');
+    [p.id, p.firstName, p.lastName, p.email].forEach(v => tr.append(el('td', v == null ? '—' : String(v))));
+    const passport = el('td');
+    if (p.passportNumber != null) passport.append(el('span', 'exposed: ' + p.passportNumber + '  (ticket 2.6)', 'exposed'));
+    else passport.textContent = p.passportMasked ?? '—';
+    tr.append(passport);
+    const action = el('td'), remove = el('button', 'Remove', 'danger small');
+    remove.addEventListener('click', async () => {
+      await call('DELETE', '/api/passengers/' + encodeURIComponent(p.id), 'passengersWire');
+      const list = await fetch('/api/passengers').then(x => x.ok ? x.json() : null).catch(() => null);
+      if (list) $('passengersOut').replaceChildren(passengerTable(list));
+    });
+    action.append(remove); tr.append(action);
+    body.append(tr);
+  });
+  const thead = el('thead'); thead.append(head); table.append(thead, body); wrap.append(table);
+  return wrap;
+}
+
+async function loadPassengers() {
+  const r = await call('GET', '/api/passengers', 'passengersWire');
+  const out = $('passengersOut');
+  if (r.status === 404) return locked(out, '2.5', 'The passenger list');
+  if (!r.ok) return problem(out, r);
+  out.replaceChildren(passengerTable(r.data));
+}
+
+async function addPassenger() {
+  const body = { firstName: $('pFirst').value.trim(), lastName: $('pLast').value.trim(),
+                 email: $('pEmail').value.trim(), passportNumber: $('pPass').value.trim() };
+  const r = await call('POST', '/api/passengers', 'passengersWire', body);
+  const out = $('passengersOut');
+  if (unbuilt(r)) return locked(out, '2.5', 'Registering passengers');
+  if (!r.ok) return problem(out, r);
+  const list = await fetch('/api/passengers').then(x => x.ok ? x.json() : null).catch(() => null);
+  if (list) out.replaceChildren(passengerTable(list));
+}
+
+// Stage 3: the airline's name and hub from GET /api/info (ticket 3.4).
+async function loadInfo() {
+  try {
+    const res = await fetch('/api/info');
+    if (!res.ok) return;
+    const info = await res.json();
+    if (info && info.name) {
+      $('airlineName').textContent = info.name;
+      $('airlineSub').textContent = '· hub ' + (info.hub ?? '?') + ' · ' + (info.freeBaggageKg ?? '?') + ' kg free luggage';
+      document.title = info.name + ' control panel';
+    }
+  } catch (e) {}
+}
+
+// Stage 3: which of your classes Spring turned into objects, and what each one needs.
+async function loadWiring() {
+  const out = $('wiringOut');
+  let beansDoc, mappingsDoc;
+  try {
+    const [b, m] = await Promise.all([fetch('/actuator/beans'), fetch('/actuator/mappings')]);
+    if (!b.ok || !m.ok) throw new Error();
+    beansDoc = await b.json(); mappingsDoc = await m.json();
+  } catch (e) {
+    out.replaceChildren(el('div', 'Could not read the wiring. Reload the Maven project in IntelliJ and restart the application.', 'empty'));
+    return;
+  }
+  const all = {};
+  Object.values(beansDoc.contexts || {}).forEach(c => Object.assign(all, c.beans || {}));
+  // Your own classes are the ones Spring loaded from this project's compiled classes folder.
+  const own = Object.fromEntries(Object.entries(all).filter(([, b]) =>
+    typeof b.resource === 'string' && /target[\\/]classes/.test(b.resource) && !/Application$/.test(b.type || '')));
+  const controllers = new Set();
+  JSON.stringify(mappingsDoc, (k, v) => { if (k === 'className' && typeof v === 'string') controllers.add(v); return v; });
+  const simple = t => String(t || '').split('.').pop();
+  const role = b => controllers.has(b.type) ? 'controller'
+      : /service/i.test(simple(b.type)) ? 'service'
+      : /repositor/i.test(simple(b.type)) ? 'repository' : 'other';
+  const needs = b => (b.dependencies || []).filter(d => own[d]);
+  const names = Object.keys(own);
+  if (names.length === 0) { out.replaceChildren(el('div', 'No objects from your classes yet.', 'empty')); return; }
+
+  const order = { controller: 0, service: 1, repository: 2, other: 3 };
+  names.sort((a, b) => order[role(own[a])] - order[role(own[b])] || simple(own[a].type).localeCompare(simple(own[b].type)));
+
+  const wrap = el('div', null, 'scroll'), table = el('table'), head = el('tr'), body = el('tbody');
+  ['Class', 'Role', 'Needs (gets through its constructor)', ''].forEach(h => head.append(el('th', h)));
+  names.forEach(n => {
+    const b = own[n], tr = el('tr'), r = role(b), deps = needs(b);
+    tr.append(el('td', simple(b.type)), el('td', r),
+        el('td', deps.length ? deps.map(d => simple(own[d].type)).join(', ') : 'nothing'));
+    const note = el('td');
+    if (r === 'controller' && deps.some(d => role(own[d]) === 'repository'))
+      note.append(el('span', 'talks to storage directly (stage 3 puts a service in between)', 'exposed'));
+    tr.append(note);
+    body.append(tr);
+  });
+  const thead = el('thead'); thead.append(head); table.append(thead, body); wrap.append(table);
+
+  // One line per controller: the chain of objects a request travels through.
+  const chains = el('div');
+  chains.append(el('h3', 'The path of a request'));
+  const walk = (n, seen) => {
+    const deps = needs(own[n]).filter(d => !seen.has(d));
+    if (deps.length === 0) return [[simple(own[n].type)]];
+    return deps.flatMap(d => walk(d, new Set([...seen, d])).map(rest => [simple(own[n].type), ...rest]));
+  };
+  names.filter(n => role(own[n]) === 'controller').forEach(n =>
+    walk(n, new Set([n])).forEach(path => chains.append(el('div', path.join('  →  ')))));
+  out.replaceChildren(wrap, chains,
+    el('p', 'Roles are guessed for display: a controller is a class that answers requests; "service" and "repository" come from the class name.', 'sub'));
+}
+
+$('fGo').addEventListener('click', () => loadFlights());
+$('fReset').addEventListener('click', () => {
+  ['fOrigin', 'fDest', 'fStatus', 'fSort', 'fOrder', 'fLimit'].forEach(id => $(id).value = ''); loadFlights();
+});
+$('fBad').addEventListener('click', () => loadFlights({ sort: 'price' }));
+$('dGo').addEventListener('click', loadDetail);
+$('aCancel').addEventListener('click', () => changeFlight('PATCH', { status: 'CANCELLED' }, '2.3', 'Cancelling a flight'));
+$('aSchedule').addEventListener('click', () => changeFlight('PATCH', { status: 'SCHEDULED' }, '2.3', 'Scheduling a flight again'));
+$('aDelay').addEventListener('click', () => changeFlight('PATCH', { departureTime: toIso($('aTime').value) }, '2.3', 'Delaying a flight'));
+$('aEdit').addEventListener('click', () => { $('editForm').hidden = !$('editForm').hidden; });
+$('eSave').addEventListener('click', () => changeFlight('PUT', editBody(), '2.2', 'Changing a flight'));
+$('aRemove').addEventListener('click', () => changeFlight('DELETE', undefined, '2.4', 'Removing a flight'));
+$('nGo').addEventListener('click', addFlight);
+$('pGo').addEventListener('click', addPassenger);
+['fOrigin', 'fDest', 'fLimit'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') loadFlights(); }));
+$('dId').addEventListener('keydown', e => { if (e.key === 'Enter') loadDetail(); });
+
+loadStatus(); loadFlights(); loadDetail(); loadAirports(); loadPassengers(); loadInfo(); loadWiring();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+# Airline backend: the roadmap
+
+You are the new backend developer of a small airline. The backend is one Spring Boot application,
+and it grows ticket by ticket, the way software grows in a real team.
+
+```
+Website / control panel  --->  Airline API (your code)  --->  Database (from stage 5)
+```
+
+Each ticket is one small feature with a clear finish line: `./check <stage>.<ticket>` passes.
+Later tickets build on the code you wrote for earlier ones, so you keep reading and improving your own code.
+
+A stage is done when all its tickets pass (`./check 1` runs a whole stage).
+Stages are built one at a time. Tickets of later stages may still change, based on how the earlier ones went for you.
+
+## Stage 1: The timetable (ready)
+
+After this stage the API can show flights and airports. You learn HTTP, controllers, JSON, path
+variables, query parameters and status codes.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| [1.1](stage-1/01-status.md) | The API says it is running | first controller, plain text |
+| [1.2](stage-1/02-list-flights.md) | List all flights | records, JSON, lists, `LocalDateTime` |
+| [1.3](stage-1/03-one-flight.md) | Show one flight, 404 if missing | path variables, 404, list vs hash map |
+| [1.4](stage-1/04-search-flights.md) | Search flights by route | optional query parameters, filtering |
+| [1.5](stage-1/05-sort-and-limit.md) | Sort and limit the timetable | comparators, defaults, 400 for bad input |
+| [1.6](stage-1/06-airports.md) | Airports and the departures board | a second resource, hash map with a natural key |
+
+## Stage 2: Staff can change things (ready)
+
+After this stage staff can manage flights and register passengers. You learn POST, PUT, PATCH, DELETE,
+request bodies, 201 and 204, and why the JSON you send out is not always the object you store.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| [2.1](stage-2/01-add-flight.md) | Add a flight | POST, request body, 201, `Location` header, generating ids |
+| [2.2](stage-2/02-change-flight.md) | Change a flight | PUT as full replacement, 404 |
+| [2.3](stage-2/03-delay-or-cancel.md) | Delay or cancel a flight | a `status` field, enums, PATCH for a partial change |
+| [2.4](stage-2/04-remove-flight.md) | Remove a flight | DELETE, 204, what "idempotent" means |
+| [2.5](stage-2/05-passengers.md) | Register passengers | a third resource, built without guidance |
+| [2.6](stage-2/06-hide-passport.md) | The passport number stays inside | request and response DTOs |
+
+## Stage 3: Clean it up the way teams expect (ready)
+
+No new features. The same API, reorganised into layers. This is the stage interviewers ask most about.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| [3.1](stage-3/01-flight-service.md) | A service for flights | `@Service`, constructor injection, what a bean is |
+| [3.2](stage-3/02-flight-repository.md) | Flight storage behind an interface | repository interface, in-memory `HashMap` implementation |
+| [3.3](stage-3/03-passengers-and-airports.md) | The same for passengers and airports | repeating the pattern from memory, no static data, thread safety |
+| [3.4](stage-3/04-settings.md) | Settings that are not in the code | `application.properties`, configuration properties |
+
+## Stage 4: Bad data stays out
+
+After this stage the API refuses nonsense and explains why, in one consistent error format.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| 4.1 | A flight needs a number, a route and seats | Bean Validation on request bodies |
+| 4.2 | Origin and destination differ, departure is in the future | rules that involve several fields |
+| 4.3 | A passenger needs a real email and passport number | patterns, validating a second resource |
+| 4.4 | Every error looks the same | `@RestControllerAdvice`, problem details |
+| 4.5 | No two flights with the same number | 409 Conflict, checking uniqueness |
+
+## Stage 5: Data survives a restart
+
+Until here everything lived in memory and vanished on restart. Now a database arrives. First you learn
+to talk to it directly in SQL, then you let Java do it.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| 5.1 | Answer the operations team's questions, part 1 | SELECT, WHERE, ORDER BY, LIMIT |
+| 5.2 | Answer the operations team's questions, part 2 | JOIN across flights and airports |
+| 5.3 | Answer the operations team's questions, part 3 | GROUP BY, HAVING, aggregates |
+| 5.4 | Design the airline's tables | CREATE TABLE, primary and foreign keys, constraints |
+| 5.5 | Flights are stored in the database | `@Entity`, Spring Data JPA repository |
+| 5.6 | Passengers and airports too, search runs in the database | derived queries, `@Query` |
+| 5.7 | The timetable comes in pages | pagination and sorting in the database |
+
+## Stage 6: Bookings and luggage
+
+The real business. This stage has the rules that make an airline an airline.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| 6.1 | A passenger books a flight | relationships between entities, many-to-one |
+| 6.2 | No overbooking, no double booking | business rules, 409, `@Transactional` |
+| 6.3 | Standby list when a flight is full | queues, who gets the seat when someone cancels |
+| 6.4 | Check in luggage, with weight limits and fees | one-to-many, calculations in the service |
+| 6.5 | The passenger manifest of a flight | joins through JPA, the N+1 problem |
+| 6.6 | Sales report | GROUP BY from Java, load factor per flight |
+| 6.7 | (stretch) Find a route with one connection | graph search over flights |
+
+## Stage 7: Prove it works, then ship it
+
+You have been relying on my tests. Now you write your own, and make the project presentable.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| 7.1 | Test the luggage fee calculation | JUnit, edge cases |
+| 7.2 | Test the booking rules without a database | Mockito |
+| 7.3 | Test the flight endpoints | web slice tests |
+| 7.4 | Test your queries | data slice tests |
+| 7.5 | Ship it | README, OpenAPI docs, Docker Compose with PostgreSQL, push to GitHub |
+
+Your tests in stage 7 are graded by running them against one correct and several broken versions of the code.

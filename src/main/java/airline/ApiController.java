@@ -18,14 +18,27 @@ public class ApiController {
 
 
     private final FlightService flightService;
+    private final AirlineProperties airlineProperties;
 
-    public ApiController(FlightService flightService /* + any other injected beans */) {
+    public ApiController(FlightService flightService , AirlineProperties airlineProperties) {
         this.flightService = flightService;
+        this.airlineProperties = airlineProperties;
     }
+
+
 
     @GetMapping("/status")
     public String status() {
         return "Airline API is running";
+    }
+
+    @GetMapping("/info")
+    public AirlineProperties info() {
+        return new AirlineProperties(
+                airlineProperties.name(),
+                airlineProperties.hub(),
+                airlineProperties.freeBaggageKg()
+        );
     }
 
     @GetMapping("/flights/{id}")

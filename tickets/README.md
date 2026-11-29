@@ -52,17 +52,17 @@ No new features. The same API, reorganised into layers. This is the stage interv
 | [3.3](stage-3/03-passengers-and-airports.md) | The same for passengers and airports | repeating the pattern from memory, no static data, thread safety |
 | [3.4](stage-3/04-settings.md) | Settings that are not in the code | `application.properties`, configuration properties |
 
-## Stage 4: Bad data stays out
+## Stage 4: Bad data stays out (ready)
 
 After this stage the API refuses nonsense and explains why, in one consistent error format.
 
 | Ticket | Feature | You practise |
 |---|---|---|
-| 4.1 | A flight needs a number, a route and seats | Bean Validation on request bodies |
-| 4.2 | Origin and destination differ, departure is in the future | rules that involve several fields |
-| 4.3 | A passenger needs a real email and passport number | patterns, validating a second resource |
-| 4.4 | Every error looks the same | `@RestControllerAdvice`, problem details |
-| 4.5 | No two flights with the same number | 409 Conflict, checking uniqueness |
+| [4.1](stage-4/01-flight-validation.md) | A flight needs a number, a route and seats | Bean Validation on request bodies |
+| [4.2](stage-4/02-route-rules.md) | A route goes from one airport to a different one | rules that involve several fields or stored data, your own exception class |
+| [4.3](stage-4/03-passenger-validation.md) | A passenger needs a name, a real email and a passport number | patterns, validating a second resource |
+| [4.4](stage-4/04-error-format.md) | Every error looks the same | `@RestControllerAdvice`, problem details |
+| [4.5](stage-4/05-duplicates.md) | No two flights with the same number | 409 Conflict, checking uniqueness |
 
 ## Stage 5: Data survives a restart
 

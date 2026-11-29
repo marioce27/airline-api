@@ -81,6 +81,10 @@
   .soon div { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; color: var(--muted); }
   .soon b { color: var(--ink); display: block; }
   h3 { font-size: 13px; margin: 14px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  input.bad { border-color: var(--bad); outline: 1px solid var(--bad); }
+  .errlist { margin: 6px 0 0; padding-left: 18px; color: var(--bad); }
+  .yes { color: var(--ok); font-weight: 600; } .no { color: var(--bad); font-weight: 600; }
+  td.wrap { white-space: normal; min-width: 200px; }
 </style>
 </head>
 <body>
@@ -159,6 +163,7 @@
         <label>Departure <input id="nTime" class="wide" type="datetime-local" value="2027-04-10T06:45"></label>
         <label>Seats <input id="nSeats" type="number" value="160"></label>
         <button id="nGo">Add flight</button>
+        <button id="nBad" class="ghost">Fill in bad data</button>
       </div>
       <div id="addOut"></div>
       <div class="wire" id="addWire"></div>
@@ -189,9 +194,19 @@
       <label>Email <input id="pEmail" class="wide" value="arta.hoxha@example.com"></label>
       <label>Passport number <input id="pPass" value="AB1234567"></label>
       <button id="pGo">Register passenger</button>
+      <button id="pBad" class="ghost">Fill in bad data</button>
     </div>
     <div id="passengersOut"></div>
     <div class="wire" id="passengersWire"></div>
+  </section>
+
+  <section>
+    <h2>Error report</h2>
+    <p class="sub">Sends eight wrong requests to your API and checks each answer: the status code, and whether the body has
+      the agreed error format (<code>application/problem+json</code> with <code>status</code>, <code>title</code>,
+      <code>detail</code>). Built in stage 4.</p>
+    <div class="controls"><button id="rGo">Run the report</button></div>
+    <div id="reportOut"><div class="empty">Press the button. Nothing stays stored: a wrong request that your API accepts is removed again.</div></div>
   </section>
 
   <section>
@@ -205,7 +220,6 @@
     <h2>Coming in later stages</h2>
     <p class="sub">These parts of the panel appear when their stage is built.</p>
     <div class="soon">
-      <div><b>Error messages for bad input</b>Stage 4</div>
       <div><b>Data that survives a restart</b>Stage 5</div>
       <div><b>Bookings and standby list</b>Stage 6</div>
       <div><b>Luggage check-in</b>Stage 6</div>
@@ -254,13 +268,39 @@ function locked(out, ticket, what) {
 // 404 = no such path, 405 = the path exists but not for this HTTP method. Both mean "this ticket is not built".
 const unbuilt = r => r.status === 404 || r.status === 405;
 
-function problem(out, r) {
-  out.replaceChildren(el('div', r.status === 0 ? 'The backend did not answer.'
-      : 'Your API answered ' + r.status + '. See the response below.', 'empty'));
+// Shows why a request was refused. From ticket 4.4 on the answer explains itself (detail, errors),
+// and the fields named in "errors" are marked in the form.
+function problem(out, r, fields) {
+  clearMarks(fields);
+  if (r.status === 0) { out.replaceChildren(el('div', 'The backend did not answer.', 'empty')); return; }
+  const d = r.data && typeof r.data === 'object' ? r.data : null;
+  if (!d || typeof d.detail !== 'string') {
+    out.replaceChildren(el('div', 'Your API answered ' + r.status + (r.status >= 400 && r.status < 500
+        ? ', without saying what is wrong (ticket 4.4 adds the explanation).' : '. See the response below.'), 'empty'));
+    return;
+  }
+  const box = el('div');
+  box.append(el('div', 'Refused with ' + r.status + (d.title ? ' ' + d.title : '') + ': ' + d.detail, 'no'));
+  if (Array.isArray(d.errors) && d.errors.length) {
+    const list = el('ul', null, 'errlist');
+    d.errors.forEach(e => {
+      const li = el('li');
+      li.append(el('b', String(e && e.field)), document.createTextNode(' ' + String(e && e.message)));
+      list.append(li);
+      if (fields && e && fields[e.field]) $(fields[e.field]).classList.add('bad');
+    });
+    box.append(list);
+  }
+  out.replaceChildren(box);
 }
+function clearMarks(fields) { if (fields) Object.values(fields).forEach(id => $(id).classList.remove('bad')); }
+// Which input of a form belongs to which field of the JSON body.
+const NEW_FLIGHT = { flightNumber: 'nNumber', origin: 'nOrigin', destination: 'nDest', departureTime: 'nTime', totalSeats: 'nSeats' };
+const EDIT_FLIGHT = { flightNumber: 'eNumber', origin: 'eOrigin', destination: 'eDest', departureTime: 'eTime', totalSeats: 'eSeats' };
+const NEW_PASSENGER = { firstName: 'pFirst', lastName: 'pLast', email: 'pEmail', passportNumber: 'pPass' };
 
 function when(t) { return typeof t === 'string' ? t.replace('T', '  ').slice(0, 17) : String(t); }
-function toIso(local) { return local && local.length === 16 ? local + ':00' : local; }
+function toIso(local) { return !local ? null : local.length === 16 ? local + ':00' : local; }
 function toLocal(iso) { return typeof iso === 'string' ? iso.slice(0, 16) : ''; }
 
 function statusBadge(status) {
@@ -357,8 +397,9 @@ async function changeFlight(method, body, ticket, what) {
   } else if (r.ok && r.data && typeof r.data === 'object') {
     showFlight(r.data);
   } else if (!r.ok) {
-    problem(out, r);
+    problem(out, r, method === 'PUT' ? EDIT_FLIGHT : null);
   }
+  if (r.ok) clearMarks(EDIT_FLIGHT);
   loadFlights();
 }
 
@@ -375,7 +416,8 @@ async function addFlight() {
   const r = await call('POST', '/api/flights', 'addWire', body);
   const out = $('addOut');
   if (unbuilt(r)) return locked(out, '2.1', 'Adding a flight');
-  if (!r.ok) return problem(out, r);
+  if (!r.ok) return problem(out, r, NEW_FLIGHT);
+  clearMarks(NEW_FLIGHT);
   out.replaceChildren(el('div', 'Added. The new flight has id ' + (r.data && r.data.id) + '.', 'empty'));
   if (r.data && r.data.id != null) { $('dId').value = r.data.id; }
   loadFlights();
@@ -445,8 +487,13 @@ async function addPassenger() {
   const r = await call('POST', '/api/passengers', 'passengersWire', body);
   const out = $('passengersOut');
   if (unbuilt(r)) return locked(out, '2.5', 'Registering passengers');
-  if (!r.ok) return problem(out, r);
   const list = await fetch('/api/passengers').then(x => x.ok ? x.json() : null).catch(() => null);
+  if (!r.ok) {
+    problem(out, r, NEW_PASSENGER);
+    if (list) out.append(passengerTable(list));
+    return;
+  }
+  clearMarks(NEW_PASSENGER);
   if (list) out.replaceChildren(passengerTable(list));
 }
 
@@ -522,6 +569,67 @@ async function loadWiring() {
     el('p', 'Roles are guessed for display: a controller is a class that answers requests; "service" and "repository" come from the class name.', 'sub'));
 }
 
+// Stage 4: wrong requests on purpose, and a check of how your API answers each of them.
+const REPORT = [
+  { what: 'A flight that does not exist', method: 'GET', url: '/api/flights/9999', want: 404, ticket: '4.4' },
+  { what: 'An airport that does not exist', method: 'GET', url: '/api/airports/XXX', want: 404, ticket: '4.4' },
+  { what: 'Sorting by a field that does not exist', method: 'GET', url: '/api/flights?sort=price', want: 400, ticket: '4.4' },
+  { what: 'An id that is not a number', method: 'GET', url: '/api/flights/abc', want: 400, ticket: '4.4' },
+  { what: 'A flight with a bad number and 0 seats', method: 'POST', url: '/api/flights', want: 400, ticket: '4.1',
+    fields: ['flightNumber', 'totalSeats'],
+    body: { flightNumber: 'nope', origin: 'TIA', destination: 'VIE', departureTime: '2027-09-01T08:00:00', totalSeats: 0 } },
+  { what: 'A passenger with no first name and a bad email', method: 'POST', url: '/api/passengers', want: 400, ticket: '4.3',
+    fields: ['email', 'firstName'],
+    body: { firstName: '', lastName: 'Hoxha', email: 'not-an-email', passportNumber: 'AB1234567' } },
+  { what: 'A flight from TIA to TIA', method: 'POST', url: '/api/flights', want: 400, ticket: '4.2',
+    body: { flightNumber: 'AL9901', origin: 'TIA', destination: 'TIA', departureTime: '2027-09-01T08:00:00', totalSeats: 150 } },
+  { what: 'A second flight AL101', method: 'POST', url: '/api/flights', want: 409, ticket: '4.5',
+    body: { flightNumber: 'AL101', origin: 'TIA', destination: 'HEL', departureTime: '2027-09-01T08:00:00', totalSeats: 150 } },
+];
+
+async function runReport() {
+  const out = $('reportOut');
+  const wrap = el('div', null, 'scroll'), table = el('table'), head = el('tr'), body = el('tbody');
+  ['Wrong request', 'Should answer', 'Answered', 'Error format', 'What your API said', 'Ticket'].forEach(h => head.append(el('th', h)));
+  let good = 0;
+  for (const t of REPORT) {
+    const options = { method: t.method, headers: { 'Accept': 'application/json' } };
+    if (t.body) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(t.body); }
+    let status = 0, type = '', data = null;
+    try {
+      const res = await fetch(t.url, options);
+      status = res.status; type = res.headers.get('Content-Type') || '';
+      try { data = JSON.parse(await res.text()); } catch (e) {}
+      // Your API accepted something it should refuse: take it out again so the report leaves no traces.
+      if (status === 201 && data && data.id != null) await fetch(t.url + '/' + encodeURIComponent(data.id), { method: 'DELETE' });
+    } catch (e) {}
+    const statusOk = status === t.want;
+    const d = data && typeof data === 'object' ? data : {};
+    let format = 'yes';
+    if (!type.startsWith('application/problem+json')) format = 'not application/problem+json';
+    else if (d.status !== status) format = '"status" is missing or wrong';
+    else if (typeof d.title !== 'string' || !d.title.trim()) format = '"title" is missing';
+    else if (typeof d.detail !== 'string' || !d.detail.trim()) format = '"detail" is missing';
+    else if (t.fields) {
+      const named = Array.isArray(d.errors) ? [...new Set(d.errors.map(e => e && e.field))].sort().join(', ') : null;
+      if (named === null) format = '"errors" list is missing';
+      else if (named !== t.fields.join(', ')) format = '"errors" names ' + (named || 'nothing') + ', expected ' + t.fields.join(', ');
+    }
+    if (!statusOk) format = '—';
+    if (statusOk && format === 'yes') good++;
+    const tr = el('tr');
+    tr.append(el('td', t.what + '  (' + t.method + ' ' + t.url + ')', 'wrap'), el('td', String(t.want)),
+        el('td', status === 0 ? 'no answer' : String(status), statusOk ? 'yes' : 'no'),
+        el('td', format, format === 'yes' ? 'yes' : (statusOk ? 'no wrap' : 'wrap')),
+        el('td', statusOk && typeof d.detail === 'string' ? d.detail : '', 'wrap'), el('td', t.ticket));
+    body.append(tr);
+  }
+  const thead = el('thead'); thead.append(head); table.append(thead, body); wrap.append(table);
+  out.replaceChildren(el('div', good + ' of ' + REPORT.length + ' wrong requests are refused with the right status and the agreed format.',
+      good === REPORT.length ? 'yes' : 'empty'), wrap);
+  loadFlights();
+}
+
 $('fGo').addEventListener('click', () => loadFlights());
 $('fReset').addEventListener('click', () => {
   ['fOrigin', 'fDest', 'fStatus', 'fSort', 'fOrder', 'fLimit'].forEach(id => $(id).value = ''); loadFlights();
@@ -536,6 +644,13 @@ $('eSave').addEventListener('click', () => changeFlight('PUT', editBody(), '2.2'
 $('aRemove').addEventListener('click', () => changeFlight('DELETE', undefined, '2.4', 'Removing a flight'));
 $('nGo').addEventListener('click', addFlight);
 $('pGo').addEventListener('click', addPassenger);
+$('nBad').addEventListener('click', () => {
+  $('nNumber').value = 'al-7'; $('nOrigin').value = 'TIA'; $('nDest').value = 'VIE'; $('nTime').value = ''; $('nSeats').value = '0';
+});
+$('pBad').addEventListener('click', () => {
+  $('pFirst').value = ''; $('pLast').value = 'Hoxha'; $('pEmail').value = 'not-an-email'; $('pPass').value = 'ab 12';
+});
+$('rGo').addEventListener('click', runReport);
 ['fOrigin', 'fDest', 'fLimit'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') loadFlights(); }));
 $('dId').addEventListener('keydown', e => { if (e.key === 'Enter') loadDetail(); });
 

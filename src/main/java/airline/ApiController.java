@@ -1,5 +1,6 @@
 package airline;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -64,7 +65,7 @@ public class ApiController {
 
 
     @PostMapping("/flights")
-    public ResponseEntity<Flight> create(@RequestBody NewFlight request){
+    public ResponseEntity<Flight> create(@Valid @RequestBody NewFlight request){
 
         Flight saved = flightService.create(request);
 
@@ -75,7 +76,7 @@ public class ApiController {
 
 
     @PutMapping("/flights/{id}")
-    public Flight replace(@PathVariable int id, @RequestBody NewFlight request){
+    public Flight replace(@PathVariable int id,@Valid @RequestBody NewFlight request){
 
         return flightService.replace(id,request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 

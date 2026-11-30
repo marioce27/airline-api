@@ -67,19 +67,25 @@ public class ApiController {
     @PostMapping("/flights")
     public ResponseEntity<Flight> create(@Valid @RequestBody NewFlight request){
 
-        Flight saved = flightService.create(request);
+        try {
+            Flight saved = flightService.create(request);
 
-        URI location = URI.create("/api/flights/" + saved.id());
+            URI location = URI.create("/api/flights/" + saved.id());
 
-        return ResponseEntity.created(location).body(saved);
+            return ResponseEntity.created(location).body(saved);
+        }catch (InvalidFlightException ex){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
     }
 
 
     @PutMapping("/flights/{id}")
     public Flight replace(@PathVariable int id,@Valid @RequestBody NewFlight request){
-
-        return flightService.replace(id,request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
+        try {
+            return flightService.replace(id, request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        }catch(InvalidFlightException ex){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
     }
 
 

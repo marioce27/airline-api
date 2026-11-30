@@ -15,8 +15,10 @@ public class FlightService {
 
 
     private final FlightRepository flightRepository;
+    private final AirportRepository airportRepository;
 
-    public FlightService(FlightRepository flightRepository){
+    public FlightService(FlightRepository flightRepository, AirportRepository airportRepository){
+        this.airportRepository = airportRepository;
         this.flightRepository = flightRepository;
     }
 
@@ -80,12 +82,32 @@ public class FlightService {
         return stream.toList();
     }
 
+    public void validateRoute( NewFlight request){
+
+        String origin = request.origin().toUpperCase();
+        String destination = request.destination().toUpperCase();
+
+        if(origin.equals(destination)){
+            throw new InvalidFlightException("Origin and destination must be different!");
+        }
+
+        if(airportRepository.findByCode(origin) == null){
+            throw new InvalidFlightException("Unknown origin airport: " + origin);
+        }
+
+        if(airportRepository.findByCode(destination) == null){
+            throw new InvalidFlightException(("Unknown destination airport: "+ destination));
+        }
+
+    }
+
     public Flight create(NewFlight request){
-            return flightRepository.save(request);
+        validateRoute(request);
+        return flightRepository.save(request);
     }
 
     public Optional<Flight> replace(int id, NewFlight request){
-
+        validateRoute(request);
         return Optional.ofNullable( flightRepository.update(id,request));
     }
 

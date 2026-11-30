@@ -1,4 +1,4 @@
-package airline;
+package airline.config;
 
 
 import org.springframework.boot.context.properties.ConfigurationProperties;

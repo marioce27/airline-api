@@ -1,4 +1,8 @@
-package airline;
+package airline.controller;
+
+import airline.model.Airport;
+import airline.service.AirportService;
+import airline.model.Flight;
 
 
 import org.springframework.http.HttpStatus;

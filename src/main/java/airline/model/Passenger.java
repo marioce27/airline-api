@@ -1,4 +1,4 @@
-package airline;
+package airline.model;
 
 public record Passenger(int id, String firstName, String lastName, String email, String passportNumber) {
 }

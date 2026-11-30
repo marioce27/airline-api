@@ -1,4 +1,7 @@
-package airline;
+package airline.repository;
+
+import airline.model.Passenger;
+import airline.dto.PassengerRequest;
 
 import java.util.List;
 

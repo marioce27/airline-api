@@ -1,4 +1,9 @@
-package airline;
+package airline.repository;
+
+import airline.model.Flight;
+import airline.dto.FlightPatch;
+import airline.model.FlightStatus;
+import airline.dto.NewFlight;
 
 
 import org.springframework.stereotype.Repository;

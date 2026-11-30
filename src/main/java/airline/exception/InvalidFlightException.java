@@ -1,4 +1,4 @@
-package airline;
+package airline.exception;
 
 public class InvalidFlightException extends RuntimeException {
 

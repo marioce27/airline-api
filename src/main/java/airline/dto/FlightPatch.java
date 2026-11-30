@@ -1,4 +1,6 @@
-package airline;
+package airline.dto;
+
+import airline.model.FlightStatus;
 
 import java.time.LocalDateTime;
 

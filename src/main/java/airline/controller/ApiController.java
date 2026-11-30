@@ -1,4 +1,11 @@
-package airline;
+package airline.controller;
+
+import airline.config.AirlineProperties;
+import airline.model.Flight;
+import airline.dto.FlightPatch;
+import airline.service.FlightService;
+import airline.exception.InvalidFlightException;
+import airline.dto.NewFlight;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

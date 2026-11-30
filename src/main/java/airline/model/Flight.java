@@ -1,4 +1,4 @@
-package airline;
+package airline.model;
 
 import java.time.LocalDateTime;
 

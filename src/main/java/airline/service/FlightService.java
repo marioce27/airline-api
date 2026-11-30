@@ -1,4 +1,12 @@
-package airline;
+package airline.service;
+
+import airline.repository.AirportRepository;
+import airline.model.Flight;
+import airline.dto.FlightPatch;
+import airline.repository.FlightRepository;
+import airline.model.FlightStatus;
+import airline.exception.InvalidFlightException;
+import airline.dto.NewFlight;
 
 
 

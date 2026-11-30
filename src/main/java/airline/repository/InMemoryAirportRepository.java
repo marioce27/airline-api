@@ -1,4 +1,6 @@
-package airline;
+package airline.repository;
+
+import airline.model.Airport;
 
 import org.springframework.stereotype.Repository;
 

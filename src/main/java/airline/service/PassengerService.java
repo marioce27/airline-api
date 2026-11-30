@@ -1,4 +1,9 @@
-package airline;
+package airline.service;
+
+import airline.model.Passenger;
+import airline.repository.PassengerRepository;
+import airline.dto.PassengerRequest;
+import airline.dto.PassengerResponse;
 
 
 import org.springframework.http.HttpStatus;

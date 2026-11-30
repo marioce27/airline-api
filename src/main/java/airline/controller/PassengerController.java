@@ -1,4 +1,8 @@
-package airline;
+package airline.controller;
+
+import airline.dto.PassengerRequest;
+import airline.dto.PassengerResponse;
+import airline.service.PassengerService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

@@ -1,4 +1,4 @@
-package airline;
+package airline.dto;
 
 import jakarta.validation.constraints.*;
 

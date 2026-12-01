@@ -1,5 +1,6 @@
 package airline.controller;
 
+import airline.exception.NotFoundException;
 import airline.model.Airport;
 import airline.service.AirportService;
 import airline.model.Flight;
@@ -32,12 +33,12 @@ public class AirportController {
     @GetMapping("/{code}")
     public Airport byCode(@PathVariable String code) {
         return airportService.findByCode(code)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new NotFoundException("There is no airport with this code: " + code ));
     }
 
     @GetMapping("/{code}/departures")
     public List<Flight> departures(@PathVariable String code) {
         return airportService.departuresFor(code)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new NotFoundException("There is no airport with this code: " + code ));
     }
 }

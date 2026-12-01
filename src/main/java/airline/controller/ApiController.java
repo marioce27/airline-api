@@ -1,6 +1,7 @@
 package airline.controller;
 
 import airline.config.AirlineProperties;
+import airline.exception.NotFoundException;
 import airline.model.Flight;
 import airline.dto.FlightPatch;
 import airline.service.FlightService;
@@ -51,7 +52,7 @@ public class ApiController {
 
     @GetMapping("/flights/{id}")
     public Flight byId(@PathVariable int id) {
-        return flightService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return flightService.findById(id).orElseThrow(() -> new NotFoundException("There is no flight with this id:" + id));
     }
 
     @GetMapping("/flights")
@@ -62,11 +63,8 @@ public class ApiController {
             @RequestParam(defaultValue = "id") String sort,
             @RequestParam(defaultValue = "asc") String order,
             @RequestParam(required = false) Integer limit) {
-        try {
+
             return flightService.search(origin, destination, status, sort, order, limit);
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-        }
     }
 
 
@@ -74,32 +72,26 @@ public class ApiController {
     @PostMapping("/flights")
     public ResponseEntity<Flight> create(@Valid @RequestBody NewFlight request){
 
-        try {
             Flight saved = flightService.create(request);
 
             URI location = URI.create("/api/flights/" + saved.id());
 
             return ResponseEntity.created(location).body(saved);
-        }catch (InvalidFlightException ex){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-        }
     }
 
 
     @PutMapping("/flights/{id}")
     public Flight replace(@PathVariable int id,@Valid @RequestBody NewFlight request){
-        try {
-            return flightService.replace(id, request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        }catch(InvalidFlightException ex){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-        }
+
+            return flightService.replace(id, request).orElseThrow(() -> new NotFoundException("There is no flight with this id: " + id));
+
     }
 
 
     @PatchMapping("/flights/{id}")
-    public Flight update(@PathVariable int id, @RequestBody FlightPatch change){
+    public Flight update(@PathVariable int id,@Valid @RequestBody FlightPatch change){
 
-        return flightService.update(id,change).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return flightService.update(id,change).orElseThrow(() -> new NotFoundException("There is no flight with this id: " + id));
     }
 
 
@@ -107,7 +99,7 @@ public class ApiController {
     public ResponseEntity<Void> delete(@PathVariable int id) {
 
 
-        flightService.delete(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        flightService.delete(id).orElseThrow(() -> new NotFoundException("There is no flight with this id: " + id));
 
         return ResponseEntity.noContent().build();
     }

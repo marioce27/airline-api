@@ -1,9 +1,10 @@
 package airline.repository;
 
 import airline.model.Airport;
-
+import airline.model.Flight;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface AirportRepository {
 
@@ -12,5 +13,6 @@ public interface AirportRepository {
     List<Airport> findAll();
 
     Airport findByCode(String code);
+
 
 }

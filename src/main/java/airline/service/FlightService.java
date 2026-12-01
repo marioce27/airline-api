@@ -1,5 +1,6 @@
 package airline.service;
 
+import airline.exception.DuplicateFlightNumberException;
 import airline.repository.AirportRepository;
 import airline.model.Flight;
 import airline.dto.FlightPatch;
@@ -109,14 +110,26 @@ public class FlightService {
 
     }
 
+    private void ensureUniqueFlightNumber(String flightNumber, Integer currentFlightId) {
+        flightRepository.findByFlightNumber(flightNumber)
+                .filter(existing -> currentFlightId == null || existing.id() != currentFlightId)
+                .ifPresent(existing -> {
+                    throw new DuplicateFlightNumberException(flightNumber);
+                });
+    }
+
+
     public Flight create(NewFlight request){
         validateRoute(request);
+        ensureUniqueFlightNumber(request.flightNumber(), null);
         return flightRepository.save(request);
     }
 
-    public Optional<Flight> replace(int id, NewFlight request){
+    public Optional<Flight> replace(int id, NewFlight request) {
         validateRoute(request);
-        return Optional.ofNullable( flightRepository.update(id,request));
+        ensureUniqueFlightNumber(request.flightNumber(), id);
+
+        return Optional.ofNullable(flightRepository.update(id, request));
     }
 
     public Optional<Flight> update(int id, FlightPatch change){

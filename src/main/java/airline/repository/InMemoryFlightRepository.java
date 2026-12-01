@@ -9,10 +9,7 @@ import airline.dto.NewFlight;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -130,6 +127,16 @@ public class InMemoryFlightRepository  implements FlightRepository {
     @Override
     public Flight remove( int id){
         return flightsById.remove(id);
+    }
+
+    @Override
+    public Optional<Flight> findByFlightNumber(String flightNumber) {
+        if (flightNumber == null) {
+            return Optional.empty();
+        }
+        return flightsById.values().stream()
+                .filter(f -> f.flightNumber().equalsIgnoreCase(flightNumber))
+                .findFirst();
     }
 
 }

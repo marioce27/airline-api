@@ -5,6 +5,7 @@ import airline.dto.FlightPatch;
 import airline.dto.NewFlight;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface FlightRepository {
 
@@ -19,4 +20,6 @@ public interface FlightRepository {
     Flight patch( int id, FlightPatch change);
 
     Flight remove( int id);
+
+    Optional<Flight> findByFlightNumber(String flightNumber);
 }

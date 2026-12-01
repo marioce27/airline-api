@@ -39,6 +39,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+
+    @ExceptionHandler(DuplicateFlightNumberException.class)
+    public ProblemDetail handleDuplicateFlight(DuplicateFlightNumberException ex){
+        ProblemDetail problem= ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+
+        problem.setTitle("Duplicate");
+
+        return problem;
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
@@ -76,4 +86,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
+
+
+
 }

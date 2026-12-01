@@ -2,6 +2,7 @@ package airline.controller;
 
 import airline.dto.PassengerRequest;
 import airline.dto.PassengerResponse;
+import airline.exception.InvalidPassengerException;
 import airline.service.PassengerService;
 
 import org.springframework.http.HttpStatus;
@@ -30,9 +31,15 @@ public class PassengerController {
     @PostMapping("/passengers")
     public ResponseEntity<PassengerResponse> create(@RequestBody PassengerRequest request) {
 
-        PassengerResponse saved = passengerService.create(request);
-        URI location = URI.create("/api/passengers/" + saved.id());
-        return ResponseEntity.created(location).body(saved);
+        try {
+            PassengerResponse saved = passengerService.create(request);
+            URI location = URI.create("/api/passengers/" + saved.id());
+            return ResponseEntity.created(location).body(saved);
+
+        }catch(InvalidPassengerException ex){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+
     }
 
 
@@ -49,9 +56,11 @@ public class PassengerController {
 
     @PutMapping("/passengers/{id}")
     public PassengerResponse replace(@PathVariable int id, @RequestBody PassengerRequest request) {
-
-        return passengerService.replace(id,request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
+        try {
+            return passengerService.replace(id, request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        }catch(InvalidPassengerException ex){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
     }
 
     @DeleteMapping("/passengers/{id}")

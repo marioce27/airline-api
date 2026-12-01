@@ -1,5 +1,6 @@
 package airline.service;
 
+import airline.exception.InvalidPassengerException;
 import airline.model.Passenger;
 import airline.repository.PassengerRepository;
 import airline.dto.PassengerRequest;
@@ -17,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.Comparator;
+import java.util.InvalidPropertiesFormatException;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +26,8 @@ import java.util.Optional;
 public class PassengerService {
 
     private final PassengerRepository passengerRepository;
+    private static final String EMAIL_REGEX = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+    private static final String PASSPORT_REGEX = "[A-Z0-9]{6,12}";
 
     public PassengerService( PassengerRepository passengerRepository){
         this.passengerRepository = passengerRepository;
@@ -52,7 +56,48 @@ public class PassengerService {
     }
 
 
+
+    private void validatePassenger(PassengerRequest request){
+
+        //FirstName
+        if(request.firstName() == null || request.firstName().isBlank()){
+            throw new InvalidPassengerException("First name is required!");
+        }
+        if(request.firstName().trim().length() > 50 ){
+            throw new InvalidPassengerException("First name must be no more than 50 characters!");
+        }
+
+        //Last name
+        if(request.lastName() == null || request.lastName().isBlank()){
+            throw new InvalidPassengerException("Last name is required!");
+        }
+        if(request.lastName().trim().length() > 50){
+            throw new InvalidPassengerException("Last name must be no more than 50 characters!");
+        }
+
+        //email
+        if(request.email() == null || request.email().isBlank()){
+            throw new InvalidPassengerException("Email is required");
+        }
+        if(!request.email().trim().matches(EMAIL_REGEX)){
+            throw new InvalidPassengerException("Email is Invalid!");
+        }
+
+        //passport
+        if(request.passportNumber() == null || request.passportNumber().isBlank()){
+            throw new InvalidPassengerException("Passport is Required!");
+        }
+        if(!request.passportNumber().trim().matches(PASSPORT_REGEX)){
+            throw new InvalidPassengerException("Passport is Invalid");
+        }
+
+
+    }
+
+
     public PassengerResponse create(PassengerRequest request) {
+
+        validatePassenger(request);
         Passenger saved = passengerRepository.save(request);
         return toResponse(saved);
     }
@@ -77,7 +122,7 @@ public class PassengerService {
 
 
     public Optional<PassengerResponse> replace(int id, PassengerRequest request) {
-
+        validatePassenger(request);
         return Optional.ofNullable( passengerRepository.update(id,request)).map(this::toResponse);
     }
 

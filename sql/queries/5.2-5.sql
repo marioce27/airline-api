@@ -7,3 +7,13 @@
 -- Sorted by: id, smallest first
 --
 -- Write your query below this line.
+
+
+SELECT
+    flights.id,
+    flights.flight_number,
+    flights.origin
+FROM flights
+LEFT JOIN airports ON flights.origin = airports.code
+WHERE airports.code is NULL
+ORDER BY flights.id ASC;

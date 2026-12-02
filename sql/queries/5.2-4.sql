@@ -6,3 +6,14 @@
 -- Sorted by: id, smallest first
 --
 -- Write your query below this line.
+
+
+
+SELECT
+    flights.id,
+    flights.flight_number,
+    flights.status
+FROM flights
+         LEFT JOIN bookings ON flights.id = bookings.flight_id
+WHERE bookings.id IS NULL
+ORDER BY flights.id ASC;

@@ -7,3 +7,11 @@
 -- Sorted by: last_name, A to Z
 --
 -- Write your query below this line.
+
+
+
+SELECT bookings.seat, passengers.first_name , passengers.last_name
+FROM bookings
+JOIN passengers ON bookings.passenger_id = passengers.id
+WHERE bookings.flight_id = 3
+ORDER BY last_name ASC;

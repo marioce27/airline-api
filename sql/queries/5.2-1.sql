@@ -1,0 +1,9 @@
+-- Question 5.2-1
+--
+-- "The gate needs the passenger list of flight AL205. That is the flight with id 3.
+-- Who is booked on it, and in which seat?"
+--
+-- Columns, in this order: seat, first_name, last_name
+-- Sorted by: last_name, A to Z
+--
+-- Write your query below this line.

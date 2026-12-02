@@ -1,0 +1,9 @@
+-- Question 5.3-5
+--
+-- "Who are our three best customers? I mean the passengers who spent the most money on
+-- bookings, all their bookings added up."
+--
+-- Columns, in this order: first_name, last_name, the sum of price_eur
+-- Sorted by: the sum of price_eur, largest first. Only the first three rows
+--
+-- Write your query below this line.

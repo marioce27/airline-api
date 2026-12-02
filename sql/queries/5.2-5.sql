@@ -1,0 +1,9 @@
+-- Question 5.2-5
+--
+-- "A departure screen showed a flight with an empty city name. Find the flights whose origin
+-- is not in our list of airports."
+--
+-- Columns, in this order: id (of the flight), flight_number, origin
+-- Sorted by: id, smallest first
+--
+-- Write your query below this line.

@@ -13,3 +13,6 @@ target/
 .project
 .settings
 .factorypath
+
+### The database files of the running application (stage 5) ###
+data/

@@ -64,20 +64,20 @@ After this stage the API refuses nonsense and explains why, in one consistent er
 | [4.4](stage-4/04-error-format.md) | Every error looks the same | `@RestControllerAdvice`, problem details |
 | [4.5](stage-4/05-duplicates.md) | No two flights with the same number | 409 Conflict, checking uniqueness |
 
-## Stage 5: Data survives a restart
+## Stage 5: Data survives a restart (ready)
 
 Until here everything lived in memory and vanished on restart. Now a database arrives. First you learn
-to talk to it directly in SQL, then you let Java do it.
+to talk to it directly in SQL, then you design the tables, then you let Java do the talking.
 
 | Ticket | Feature | You practise |
 |---|---|---|
-| 5.1 | Answer the operations team's questions, part 1 | SELECT, WHERE, ORDER BY, LIMIT |
-| 5.2 | Answer the operations team's questions, part 2 | JOIN across flights and airports |
-| 5.3 | Answer the operations team's questions, part 3 | GROUP BY, HAVING, aggregates |
-| 5.4 | Design the airline's tables | CREATE TABLE, primary and foreign keys, constraints |
-| 5.5 | Flights are stored in the database | `@Entity`, Spring Data JPA repository |
-| 5.6 | Passengers and airports too, search runs in the database | derived queries, `@Query` |
-| 5.7 | The timetable comes in pages | pagination and sorting in the database |
+| [5.1](stage-5/01-select.md) | Questions about the old system, part 1 | SELECT, WHERE, ORDER BY, LIMIT |
+| [5.2](stage-5/02-joins.md) | Questions about the old system, part 2 | JOIN and LEFT JOIN across flights, airports, passengers and bookings |
+| [5.3](stage-5/03-grouping.md) | Questions about the old system, part 3 | GROUP BY, HAVING, aggregates |
+| [5.4](stage-5/04-tables.md) | Design the airline's tables | CREATE TABLE, primary and foreign keys, constraints, Flyway migrations |
+| [5.5](stage-5/05-flights-in-the-database.md) | Flights are stored in the database | `@Entity`, Spring Data JPA repository, a database in a file |
+| [5.6](stage-5/06-search-in-the-database.md) | Passengers and airports too, and the search runs in the database | derived queries, `@Query`, `Sort` |
+| [5.7](stage-5/07-pages.md) | The timetable comes in pages | `Pageable`, `Page`, a new endpoint `GET /api/timetable` |
 
 ## Stage 6: Bookings and luggage
 

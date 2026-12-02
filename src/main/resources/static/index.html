@@ -118,6 +118,37 @@
     <div class="wire" id="flightsWire"></div>
   </section>
 
+  <section>
+    <h2>Timetable</h2>
+    <p class="sub">Calls <code>GET /api/timetable</code>: one page at a time, in order of departure. Built in ticket 5.7.</p>
+    <div class="controls">
+      <label>Origin <input id="tOrigin" placeholder="any" maxlength="3"></label>
+      <label>Destination <input id="tDest" placeholder="any" maxlength="3"></label>
+      <label>Status
+        <select id="tStatus"><option value="">(any)</option><option>SCHEDULED</option><option>CANCELLED</option></select></label>
+      <label>Flights per page <input id="tSize" type="number" value="5"></label>
+      <button id="tPrev" class="ghost">Previous</button>
+      <button id="tNext" class="ghost">Next</button>
+      <button id="tGo">Show</button>
+    </div>
+    <div id="timetableOut"></div>
+    <div class="wire" id="timetableWire"></div>
+  </section>
+
+  <section>
+    <h2>The database</h2>
+    <p class="sub">From ticket 5.5 on, everything on this page is stored in tables.</p>
+    <div class="soon">
+      <div><b>Restart test</b>Add a flight or a passenger, stop the application, start it again and reload this page.
+        After ticket 5.5 (flights) and 5.6 (passengers) the data is still here.</div>
+      <div><b>Look into the tables</b><a href="/h2-console" target="_blank" rel="noopener">Open the H2 console</a>.
+        JDBC URL: the value of <code>spring.datasource.url</code> in your application.properties, without the part
+        after the semicolon. User name <code>sa</code>, no password.</div>
+      <div><b>Change a row with SQL</b>Run an <code>UPDATE</code> on <code>flights</code> in the console, then press
+        Search above. Your API shows the change, because it reads the table.</div>
+    </div>
+  </section>
+
   <div class="grid2">
     <section>
       <h2>Flight details</h2>
@@ -220,7 +251,6 @@
     <h2>Coming in later stages</h2>
     <p class="sub">These parts of the panel appear when their stage is built.</p>
     <div class="soon">
-      <div><b>Data that survives a restart</b>Stage 5</div>
       <div><b>Bookings and standby list</b>Stage 6</div>
       <div><b>Luggage check-in</b>Stage 6</div>
     </div>
@@ -525,12 +555,16 @@ async function loadWiring() {
   }
   const all = {};
   Object.values(beansDoc.contexts || {}).forEach(c => Object.assign(all, c.beans || {}));
+  // From stage 5 on a repository can be an interface of yours for which Spring Data builds the object.
+  const springData = b => typeof b.resource === 'string' && /defined in @EnableJpaRepositories/.test(b.resource);
   // Your own classes are the ones Spring loaded from this project's compiled classes folder.
   const own = Object.fromEntries(Object.entries(all).filter(([, b]) =>
-    typeof b.resource === 'string' && /target[\\/]classes/.test(b.resource) && !/Application$/.test(b.type || '')));
+    typeof b.resource === 'string' && (/target[\\/]classes/.test(b.resource) || springData(b))
+    && !/Application$/.test(b.type || '')));
   const controllers = new Set();
   JSON.stringify(mappingsDoc, (k, v) => { if (k === 'className' && typeof v === 'string') controllers.add(v); return v; });
-  const simple = t => String(t || '').split('.').pop();
+  // "$$SpringCGLIB$$0" is added to a class name when Spring wraps the object (for example for transactions).
+  const simple = t => String(t || '').split('.').pop().replace(/\$\$.*$/, '');
   const role = b => controllers.has(b.type) ? 'controller'
       : /service/i.test(simple(b.type)) ? 'service'
       : /repositor/i.test(simple(b.type)) ? 'repository' : 'other';
@@ -550,6 +584,7 @@ async function loadWiring() {
     const note = el('td');
     if (r === 'controller' && deps.some(d => role(own[d]) === 'repository'))
       note.append(el('span', 'talks to storage directly (stage 3 puts a service in between)', 'exposed'));
+    if (springData(b)) note.append(el('span', 'an interface: Spring Data builds the object and talks to the database'));
     tr.append(note);
     body.append(tr);
   });
@@ -567,6 +602,30 @@ async function loadWiring() {
     walk(n, new Set([n])).forEach(path => chains.append(el('div', path.join('  →  ')))));
   out.replaceChildren(wrap, chains,
     el('p', 'Roles are guessed for display: a controller is a class that answers requests; "service" and "repository" come from the class name.', 'sub'));
+}
+
+// Stage 5: the timetable in pages (ticket 5.7).
+let timetablePage = 0, timetableLast = 0;
+async function loadTimetable() {
+  const params = new URLSearchParams();
+  const add = (k, v) => { if (v !== '' && v != null) params.set(k, v); };
+  add('origin', $('tOrigin').value.trim()); add('destination', $('tDest').value.trim()); add('status', $('tStatus').value);
+  params.set('page', timetablePage); add('size', $('tSize').value);
+  const r = await call('GET', '/api/timetable?' + params.toString(), 'timetableWire');
+  const out = $('timetableOut');
+  if (r.status === 404) return locked(out, '5.7', 'The timetable in pages');
+  if (!r.ok) return problem(out, r);
+  const d = r.data;
+  if (!d || typeof d !== 'object' || !Array.isArray(d.content)) {
+    out.replaceChildren(el('div', 'Expected an object with a list "content", got something else. See the response below.', 'empty'));
+    return;
+  }
+  timetableLast = Math.max(0, (d.totalPages || 1) - 1);
+  out.replaceChildren(flightTable(d.content, f => { $('dId').value = f.id; loadDetail(); }),
+      el('p', 'Page ' + ((d.page ?? timetablePage) + 1) + ' of ' + (d.totalPages ?? '?') + ', ' + (d.totalElements ?? '?')
+          + ' flights in total, ' + (d.size ?? '?') + ' per page.', 'sub'));
+  $('tPrev').disabled = timetablePage <= 0;
+  $('tNext').disabled = timetablePage >= timetableLast;
 }
 
 // Stage 4: wrong requests on purpose, and a check of how your API answers each of them.
@@ -651,10 +710,13 @@ $('pBad').addEventListener('click', () => {
   $('pFirst').value = ''; $('pLast').value = 'Hoxha'; $('pEmail').value = 'not-an-email'; $('pPass').value = 'ab 12';
 });
 $('rGo').addEventListener('click', runReport);
+$('tGo').addEventListener('click', () => { timetablePage = 0; loadTimetable(); });
+$('tPrev').addEventListener('click', () => { if (timetablePage > 0) { timetablePage--; loadTimetable(); } });
+$('tNext').addEventListener('click', () => { if (timetablePage < timetableLast) { timetablePage++; loadTimetable(); } });
 ['fOrigin', 'fDest', 'fLimit'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') loadFlights(); }));
 $('dId').addEventListener('keydown', e => { if (e.key === 'Enter') loadDetail(); });
 
-loadStatus(); loadFlights(); loadDetail(); loadAirports(); loadPassengers(); loadInfo(); loadWiring();
+loadStatus(); loadFlights(); loadTimetable(); loadDetail(); loadAirports(); loadPassengers(); loadInfo(); loadWiring();
 </script>
 </body>
 </html>

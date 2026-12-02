@@ -32,7 +32,9 @@ class Ticket04Test extends HttpTicketTest {
                 + " and airline.free-baggage-kg=30, GET /api/info";
         try (ConfigurableApplicationContext second = new SpringApplicationBuilder(airline.AirlineApplication.class)
                 .run("--server.port=0", "--spring.main.banner-mode=off", "--logging.level.root=WARN",
-                        "--airline.name=Test Wings", "--airline.hub=HEL", "--airline.free-baggage-kg=30")) {
+                        "--airline.name=Test Wings", "--airline.hub=HEL", "--airline.free-baggage-kg=30",
+                        // its own database in memory, so it never touches the files of your running application
+                        "--spring.datasource.url=jdbc:h2:mem:settings;MODE=PostgreSQL"))  {
             String port = second.getEnvironment().getProperty("local.server.port");
             HttpResponse<String> response = HttpClient.newHttpClient().send(
                     HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/info")).GET().build(),

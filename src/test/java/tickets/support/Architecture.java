@@ -241,6 +241,10 @@ public final class Architecture {
     }
 
     private static boolean isRepository(Class<?> type) {
+        // From stage 5 on a repository may be a Spring Data interface: Spring builds the object behind it.
+        if (org.springframework.data.repository.Repository.class.isAssignableFrom(type)) {
+            return true;
+        }
         return AnnotatedElementUtils.hasAnnotation(type, Repository.class);
     }
 

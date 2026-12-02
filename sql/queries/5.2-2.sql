@@ -1,0 +1,9 @@
+-- Question 5.2-2
+--
+-- "The departure screens must show city names, not airport codes. Give me every flight that
+-- departs before 2 March 2027, with the city it leaves from and the city it flies to."
+--
+-- Columns, in this order: flight_number, the city of the origin, the city of the destination, departure_time
+-- Sorted by: departure_time, earliest first
+--
+-- Write your query below this line.

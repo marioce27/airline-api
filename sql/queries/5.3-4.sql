@@ -1,0 +1,9 @@
+-- Question 5.3-4
+--
+-- "What does a ticket cost on average, per destination? I also want to see how many bookings
+-- each average is based on."
+--
+-- Columns, in this order: destination (the airport code), the number of bookings, the average price_eur (the check compares it with 2 decimals)
+-- Sorted by: the average price, largest first
+--
+-- Write your query below this line.

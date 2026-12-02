@@ -14,7 +14,9 @@ import org.springframework.test.web.servlet.MockMvc;
  * never leaks into the tests of another. Tests only look at HTTP responses, never at your classes,
  * so any correct solution passes.
  */
-@SpringBootTest(classes = airline.AirlineApplication.class)
+@SpringBootTest(classes = airline.AirlineApplication.class,
+        // From stage 5 on: every test class works on its own empty database in memory, never on your real one.
+        properties = "spring.datasource.url=jdbc:h2:mem:tickets;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class HttpTicketTest {
@@ -28,6 +30,11 @@ public abstract class HttpTicketTest {
     /** For the stage 3 tickets, which check how the code is organised. */
     protected Architecture architecture() {
         return new Architecture(applicationContext);
+    }
+
+    /** For the stage 5 tickets and later: look into the database of the application with SQL. */
+    protected Database database() {
+        return new Database(applicationContext);
     }
 
     protected Request get(String path) {

@@ -1,13 +1,11 @@
 package airline.service;
 
 import airline.model.Airport;
-import airline.repository.AirportRepository;
 import airline.model.Flight;
-
-
+import airline.repository.AirportRepository;
+import airline.repository.FlightRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,22 +13,22 @@ import java.util.Optional;
 public class AirportService {
 
     private final AirportRepository airportRepository;
-    private final FlightService flightService;
+    private final FlightRepository flightRepository;
 
-    public AirportService(AirportRepository airportRepository, FlightService flightService) {
+    public AirportService(AirportRepository airportRepository, FlightRepository flightRepository) {
         this.airportRepository = airportRepository;
-        this.flightService = flightService;
+        this.flightRepository = flightRepository;
     }
 
     public List<Airport> all() {
-        return airportRepository.findAll();
+        return airportRepository.findAllByOrderByCodeAsc();
     }
 
     public Optional<Airport> findByCode(String code) {
         if (code == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(airportRepository.findByCode(code.toUpperCase()));
+        return airportRepository.findById(code.toUpperCase());
     }
 
     public Optional<List<Flight>> departuresFor(String code) {
@@ -38,11 +36,8 @@ public class AirportService {
             return Optional.empty();
         }
 
-        List<Flight> departures = flightService.all().stream()
-                .filter(flight -> flight.getOrigin().equalsIgnoreCase(code))
-                .sorted(Comparator.comparing(Flight::getDepartureTime))
-                .toList();
-
+        String normalizedCode = code.trim().toUpperCase();
+        List<Flight> departures = flightRepository.findByOriginIgnoreCase(normalizedCode);
         return Optional.of(departures);
     }
 }

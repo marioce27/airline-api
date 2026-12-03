@@ -77,11 +77,12 @@ public class FlightService {
             comparator = comparator.reversed();
         }
 
-        final FlightStatus expectedStatus = statusFilter;
-        Stream<Flight> stream = flightRepository.findAll().stream()
-                .filter(flight -> origin == null || flight.getOrigin().equalsIgnoreCase(origin))
-                .filter(flight -> destination == null || flight.getDestination().equalsIgnoreCase(destination))
-                .filter(flight -> expectedStatus == null || flight.getStatus() == expectedStatus)
+        String normalizedOrigin = (origin == null || origin.isBlank()) ? null : origin.trim().toUpperCase();
+        String normalizedDestination = (destination == null || destination.isBlank()) ? null : destination.trim().toUpperCase();
+
+        Stream<Flight> stream = flightRepository
+                .searchFlights(normalizedOrigin, normalizedDestination, statusFilter)
+                .stream()
                 .sorted(comparator);
 
         if (limit != null) {
@@ -100,12 +101,12 @@ public class FlightService {
             throw new InvalidFlightException("Origin and destination must be different!");
         }
 
-        if(airportRepository.findByCode(origin) == null){
+        if (airportRepository.findById(origin).isEmpty()) {
             throw new InvalidFlightException("Unknown origin airport: " + origin);
         }
 
-        if(airportRepository.findByCode(destination) == null){
-            throw new InvalidFlightException(("Unknown destination airport: "+ destination));
+        if (airportRepository.findById(destination).isEmpty()) {
+            throw new InvalidFlightException("Unknown destination airport: " + destination);
         }
 
     }

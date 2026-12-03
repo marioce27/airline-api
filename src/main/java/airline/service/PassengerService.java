@@ -35,11 +35,11 @@ public class PassengerService {
 
     private PassengerResponse toResponse(Passenger passenger) {
         return new PassengerResponse(
-                passenger.id(),
-                passenger.firstName(),
-                passenger.lastName(),
-                passenger.email(),
-                maskPassport(passenger.passportNumber())
+                passenger.getId(),
+                passenger.getFirstName(),
+                passenger.getLastName(),
+                passenger.getEmail(),
+                maskPassport(passenger.getPassportNumber())
         );
     }
 
@@ -98,15 +98,24 @@ public class PassengerService {
     public PassengerResponse create(PassengerRequest request) {
 
         validatePassenger(request);
-        Passenger saved = passengerRepository.save(request);
+
+        Passenger passenger = new Passenger(
+                request.firstName().trim(),
+                request.lastName().trim(),
+                request.email().trim(),
+                request.passportNumber().trim()
+        );
+
+        Passenger saved = passengerRepository.save(passenger);
         return toResponse(saved);
+
     }
 
 
 
     public List<PassengerResponse> all() {
 
-        return passengerRepository.findAll().stream().sorted(Comparator.comparingInt(Passenger::id)).map(this::toResponse).toList();
+        return passengerRepository.findAll().stream().sorted(Comparator.comparingInt(Passenger::getId)).map(this::toResponse).toList();
 
     }
 
@@ -117,13 +126,22 @@ public class PassengerService {
             throw new IllegalArgumentException("Must be at least 1");
         }
 
-        return Optional.ofNullable(passengerRepository.findById(id)).map(this::toResponse);
+        return passengerRepository.findById(id).map(this::toResponse);
     }
 
 
     public Optional<PassengerResponse> replace(int id, PassengerRequest request) {
+
         validatePassenger(request);
-        return Optional.ofNullable( passengerRepository.update(id,request)).map(this::toResponse);
+
+        return passengerRepository.findById(id).map(existing -> {
+            existing.setFirstName(request.firstName().trim());
+            existing.setLastName(request.lastName().trim());
+            existing.setEmail(request.email().trim());
+            existing.setPassportNumber(request.passportNumber().trim());
+            Passenger saved = passengerRepository.save(existing);
+            return toResponse(saved);
+        });
     }
 
 
@@ -133,7 +151,12 @@ public class PassengerService {
             return Optional.empty();
         }
 
-        return Optional.ofNullable( passengerRepository.remove(id)).map(this::toResponse);
+        return passengerRepository.findById(id).map(existing -> {
+            PassengerResponse response = toResponse(existing);
+            passengerRepository.delete(existing);
+            return response;
+        });
+
     }
 
 

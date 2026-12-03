@@ -13,6 +13,7 @@ import airline.dto.NewFlight;
 
 import org.springframework.stereotype.Service;
 
+import javax.swing.text.html.Option;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -32,14 +33,13 @@ public class FlightService {
     }
 
 
-    public Optional<Flight> findById(int id){
+    public Optional<Flight> findById(int id) {
 
-        if(id <= 0){
+        if (id <= 0) {
             return Optional.empty();
         }
 
-        return Optional.ofNullable(flightRepository.findById(id));
-
+        return flightRepository.findById(id);
     }
 
     public List<Flight> search(
@@ -79,9 +79,9 @@ public class FlightService {
 
         final FlightStatus expectedStatus = statusFilter;
         Stream<Flight> stream = flightRepository.findAll().stream()
-                .filter(flight -> origin == null || flight.origin().equalsIgnoreCase(origin))
-                .filter(flight -> destination == null || flight.destination().equalsIgnoreCase(destination))
-                .filter(flight -> expectedStatus == null || flight.status() == expectedStatus)
+                .filter(flight -> origin == null || flight.getOrigin().equalsIgnoreCase(origin))
+                .filter(flight -> destination == null || flight.getDestination().equalsIgnoreCase(destination))
+                .filter(flight -> expectedStatus == null || flight.getStatus() == expectedStatus)
                 .sorted(comparator);
 
         if (limit != null) {
@@ -112,29 +112,65 @@ public class FlightService {
 
     private void ensureUniqueFlightNumber(String flightNumber, Integer currentFlightId) {
         flightRepository.findByFlightNumber(flightNumber)
-                .filter(existing -> currentFlightId == null || existing.id() != currentFlightId)
+                .filter(existing -> currentFlightId == null || existing.getId() != currentFlightId)
                 .ifPresent(existing -> {
                     throw new DuplicateFlightNumberException(flightNumber);
                 });
     }
 
 
-    public Flight create(NewFlight request){
+    public Flight create(NewFlight request) {
         validateRoute(request);
         ensureUniqueFlightNumber(request.flightNumber(), null);
-        return flightRepository.save(request);
+
+        Flight flight = new Flight(
+                request.flightNumber(),
+                request.origin(),
+                request.destination(),
+                request.departureTime(),
+                request.totalSeats(),
+                FlightStatus.SCHEDULED
+        );
+        return flightRepository.save(flight);
     }
 
     public Optional<Flight> replace(int id, NewFlight request) {
         validateRoute(request);
         ensureUniqueFlightNumber(request.flightNumber(), id);
 
-        return Optional.ofNullable(flightRepository.update(id, request));
+        return flightRepository.findById(id).map(existing -> {
+            existing.setFlightNumber(request.flightNumber());
+
+            existing.setOrigin(request.origin());
+
+            existing.setDestination(request.destination());
+
+            existing.setDepartureTime(request.departureTime());
+
+            existing.setTotalSeats(request.totalSeats());
+
+            return flightRepository.save(existing);
+        });
     }
 
     public Optional<Flight> update(int id, FlightPatch change){
 
-       return Optional.ofNullable( flightRepository.patch(id,change));
+       if( id <= 0){
+           return Optional.empty();
+       }
+
+        return flightRepository.findById(id).map(existing -> {
+
+            if (change.departureTime() != null) {
+                existing.setDepartureTime(change.departureTime());
+            }
+
+            if (change.status() != null) {
+                existing.setStatus(change.status());
+            }
+
+            return flightRepository.save(existing);
+        });
     }
 
     public Optional<Flight> delete(int id){
@@ -143,7 +179,10 @@ public class FlightService {
             return Optional.empty();
         }
 
-        return Optional.ofNullable( flightRepository.remove(id));
+        return flightRepository.findById(id).map(existing -> {
+            flightRepository.delete(existing);
+            return existing;
+        });
     }
 
     public List<Flight> all() {
@@ -152,10 +191,10 @@ public class FlightService {
 
     private Comparator<Flight> comparatorFor(String sort) {
         return switch (sort) {
-            case "id" -> Comparator.comparingInt(Flight::id);
-            case "flightNumber" -> Comparator.comparing(Flight::flightNumber);
-            case "departureTime" -> Comparator.comparing(Flight::departureTime);
-            case "totalSeats" -> Comparator.comparingInt(Flight::totalSeats);
+            case "id" -> Comparator.comparingInt(Flight::getId);
+            case "flightNumber" -> Comparator.comparing(Flight::getFlightNumber);
+            case "departureTime" -> Comparator.comparing(Flight::getDepartureTime);
+            case "totalSeats" -> Comparator.comparingInt(Flight::getTotalSeats);
             default -> throw new IllegalArgumentException("Unknown sort field: " + sort);
         };
     }

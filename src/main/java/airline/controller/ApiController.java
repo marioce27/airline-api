@@ -74,7 +74,7 @@ public class ApiController {
 
             Flight saved = flightService.create(request);
 
-            URI location = URI.create("/api/flights/" + saved.id());
+            URI location = URI.create("/api/flights/" + saved.getId());
 
             return ResponseEntity.created(location).body(saved);
     }

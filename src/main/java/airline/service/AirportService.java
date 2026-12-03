@@ -39,8 +39,8 @@ public class AirportService {
         }
 
         List<Flight> departures = flightService.all().stream()
-                .filter(flight -> flight.origin().equalsIgnoreCase(code))
-                .sorted(Comparator.comparing(Flight::departureTime))
+                .filter(flight -> flight.getOrigin().equalsIgnoreCase(code))
+                .sorted(Comparator.comparing(Flight::getDepartureTime))
                 .toList();
 
         return Optional.of(departures);

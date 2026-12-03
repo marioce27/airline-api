@@ -7,3 +7,12 @@
 -- Sorted by: flight_number, A to Z
 --
 -- Write your query below this line.
+
+
+SELECT
+    flight_number,
+    COUNT(*)
+FROM flights
+GROUP BY flight_number
+HAVING COUNT(*) > 1
+ORDER BY flight_number ASC;

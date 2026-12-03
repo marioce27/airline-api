@@ -7,3 +7,15 @@
 -- Sorted by: the average price, largest first
 --
 -- Write your query below this line.
+
+
+SELECT
+    flights.destination,
+    COUNT(*),
+    ROUND(AVG(bookings.price_eur), 2)
+FROM flights
+         JOIN bookings ON flights.id = bookings.flight_id
+GROUP BY flights.destination
+ORDER BY ROUND(AVG(bookings.price_eur), 2) DESC;
+
+

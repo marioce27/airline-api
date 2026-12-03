@@ -7,3 +7,13 @@
 -- Sorted by: the sum of price_eur, largest first. Only the first three rows
 --
 -- Write your query below this line.
+
+
+SELECT passengers.first_name,
+       passengers.last_name,
+       SUM(bookings.price_eur)
+FROM passengers
+JOIN bookings ON passengers.id = bookings.passenger_id
+GROUP BY passengers.id,passengers.first_name, passengers.last_name
+ORDER BY SUM(bookings.price_eur) DESC
+LIMIT 3;

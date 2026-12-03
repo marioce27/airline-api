@@ -7,3 +7,12 @@
 -- Sorted by: the sum of price_eur, largest first
 --
 -- Write your query below this line.
+
+SELECT
+    flight_id,
+    COUNT(*),
+    SUM(price_eur)
+FROM bookings
+GROUP BY flight_id
+HAVING COUNT(*) >= 5
+ORDER BY SUM(price_eur) DESC;

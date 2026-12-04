@@ -79,19 +79,19 @@ to talk to it directly in SQL, then you design the tables, then you let Java do 
 | [5.6](stage-5/06-search-in-the-database.md) | Passengers and airports too, and the search runs in the database | derived queries, `@Query`, `Sort` |
 | [5.7](stage-5/07-pages.md) | The timetable comes in pages | `Pageable`, `Page`, a new endpoint `GET /api/timetable` |
 
-## Stage 6: Bookings and luggage
+## Stage 6: Bookings and luggage (ready)
 
 The real business. This stage has the rules that make an airline an airline.
 
 | Ticket | Feature | You practise |
 |---|---|---|
-| 6.1 | A passenger books a flight | relationships between entities, many-to-one |
-| 6.2 | No overbooking, no double booking | business rules, 409, `@Transactional` |
-| 6.3 | Standby list when a flight is full | queues, who gets the seat when someone cancels |
-| 6.4 | Check in luggage, with weight limits and fees | one-to-many, calculations in the service |
-| 6.5 | The passenger manifest of a flight | joins through JPA, the N+1 problem |
-| 6.6 | Sales report | GROUP BY from Java, load factor per flight |
-| 6.7 | (stretch) Find a route with one connection | graph search over flights |
+| [6.1](stage-6/01-book-a-flight.md) | A passenger books a flight | a table that points at two others, `@ManyToOne`, nested addresses, `BigDecimal` |
+| [6.2](stage-6/02-booking-rules.md) | No overbooking, no double booking | business rules, 409, `@Transactional`, two requests at once and a lock |
+| [6.3](stage-6/03-standby.md) | Standby list when a flight is full | a queue in a table, who gets the seat when someone cancels |
+| [6.4](stage-6/04-luggage.md) | Check in luggage, with a free allowance and fees | one-to-many, calculations in the service, settings |
+| [6.5](stage-6/05-manifest.md) | The passenger manifest of a flight | reading across tables through JPA, the N+1 problem |
+| [6.6](stage-6/06-sales-report.md) | Sales report | GROUP BY from Java, load factor per flight |
+| [6.7](stage-6/07-routes.md) | (Stretch, optional) Find a route | a graph and breadth-first search |
 
 ## Stage 7: Prove it works, then ship it
 

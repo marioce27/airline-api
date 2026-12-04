@@ -76,6 +76,11 @@
   .badge { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; border: 1px solid var(--line); }
   .badge.SCHEDULED { color: var(--ok); border-color: var(--ok); }
   .badge.CANCELLED { color: var(--bad); border-color: var(--bad); }
+  .badge.CONFIRMED { color: var(--ok); border-color: var(--ok); }
+  .badge.STANDBY { color: var(--warn); border-color: var(--warn); }
+  .bar { display: inline-block; width: 110px; height: 9px; background: var(--line); border-radius: 5px; overflow: hidden; vertical-align: middle; margin-right: 8px; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .route { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
   .exposed { color: var(--bad); font-weight: 600; }
   .soon { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
   .soon div { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; color: var(--muted); }
@@ -232,6 +237,70 @@
   </section>
 
   <section>
+    <h2>Bookings</h2>
+    <p class="sub">Calls <code>POST</code> and <code>GET /api/flights/{id}/bookings</code>, <code>/seats</code>, <code>/standby</code>
+      and <code>POST /api/bookings/{id}/cancel</code>. Built in tickets 6.1 to 6.3.</p>
+    <div class="controls">
+      <label>Flight <select id="bFlight"></select></label>
+      <label>Passenger <select id="bPassenger"></select></label>
+      <label>Price in EUR <input id="bPrice" type="number" value="129.50" step="0.01"></label>
+      <label><span>Standby if full</span><input id="bStandby" type="checkbox" style="width:auto"></label>
+      <button id="bGo">Book</button>
+      <button id="bShow" class="ghost">Show bookings</button>
+      <button id="bRefresh" class="ghost">Refresh the lists</button>
+    </div>
+    <div id="bookOut"></div>
+    <div id="bookingsOut"></div>
+    <div class="wire" id="bookingsWire"></div>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Luggage</h2>
+      <p class="sub">Calls <code>POST</code> and <code>GET /api/bookings/{id}/luggage</code>. Built in ticket 6.4.</p>
+      <div class="controls">
+        <label>Booking id <input id="lBooking" type="number"></label>
+        <label>Weight in kg <input id="lWeight" type="number" value="20"></label>
+        <button id="lGo">Check in a piece</button>
+        <button id="lShow" class="ghost">Show luggage</button>
+      </div>
+      <div id="luggageOut"><div class="empty">Type a booking id, or press Luggage next to a booking above.</div></div>
+      <div class="wire" id="luggageWire"></div>
+    </section>
+    <section>
+      <h2>Manifest</h2>
+      <p class="sub">Calls <code>GET /api/flights/{id}/manifest</code>: who is on board. Built in ticket 6.5.</p>
+      <div class="controls">
+        <label>Flight <select id="mFlight"></select></label>
+        <button id="mGo">Show manifest</button>
+      </div>
+      <div id="manifestOut"></div>
+      <div class="wire" id="manifestWire"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2>Sales report</h2>
+      <p class="sub">Calls <code>GET /api/reports/sales</code>: one line per flight. Built in ticket 6.6.</p>
+      <div class="controls"><button id="sGo">Load the report</button></div>
+      <div id="salesOut"></div>
+      <div class="wire" id="salesWire"></div>
+    </section>
+    <section>
+      <h2>Route finder</h2>
+      <p class="sub">Calls <code>GET /api/routes</code>: the way with the fewest flights. Built in ticket 6.7 (optional).</p>
+      <div class="controls">
+        <label>From <input id="rFrom" value="TIA" maxlength="3"></label>
+        <label>To <input id="rTo" value="HEL" maxlength="3"></label>
+        <button id="rtGo">Find a route</button>
+      </div>
+      <div id="routeOut"></div>
+      <div class="wire" id="routeWire"></div>
+    </section>
+  </div>
+
+  <section>
     <h2>Error report</h2>
     <p class="sub">Sends eight wrong requests to your API and checks each answer: the status code, and whether the body has
       the agreed error format (<code>application/problem+json</code> with <code>status</code>, <code>title</code>,
@@ -251,8 +320,7 @@
     <h2>Coming in later stages</h2>
     <p class="sub">These parts of the panel appear when their stage is built.</p>
     <div class="soon">
-      <div><b>Bookings and standby list</b>Stage 6</div>
-      <div><b>Luggage check-in</b>Stage 6</div>
+      <div><b>Your own tests, and shipping the project</b>Stage 7</div>
     </div>
   </section>
 </main>
@@ -628,6 +696,190 @@ async function loadTimetable() {
   $('tNext').disabled = timetablePage >= timetableLast;
 }
 
+// ---------------------------------------------------------------- Stage 6: bookings, luggage, manifest, report, routes
+let knownPassengers = {};
+const money = v => v == null ? '—' : Number(v).toFixed(2) + ' EUR';
+const NEW_BOOKING = { passengerId: 'bPassenger', priceEur: 'bPrice' };
+// A 404 that means "this address does not exist in your application yet", not "this flight or booking does not exist".
+const notBuilt = r => r.status === 404 && !(r.data && typeof r.data === 'object' && typeof r.data.detail === 'string'
+    && !/static resource|no endpoint|no handler/i.test(r.data.detail));
+
+// A simple table: headers, then one array of cells per row. A cell is text or an element.
+function simpleTable(headers, rows) {
+  const wrap = el('div', null, 'scroll'), table = el('table'), head = el('tr'), body = el('tbody');
+  headers.forEach(h => head.append(el('th', h)));
+  rows.forEach(cells => {
+    const tr = el('tr');
+    cells.forEach(c => { const td = el('td'); if (c instanceof Node) td.append(c); else td.textContent = c == null ? '—' : String(c); tr.append(td); });
+    body.append(tr);
+  });
+  const thead = el('thead'); thead.append(head); table.append(thead, body); wrap.append(table);
+  return wrap;
+}
+
+// Fills the flight and passenger pickers from your API.
+async function loadBookingChoices() {
+  const flights = await fetch('/api/flights').then(x => x.ok ? x.json() : []).catch(() => []);
+  const passengers = await fetch('/api/passengers').then(x => x.ok ? x.json() : []).catch(() => []);
+  knownPassengers = {};
+  (Array.isArray(passengers) ? passengers : []).forEach(p => knownPassengers[p.id] = p.firstName + ' ' + p.lastName);
+  const fill = (id, items, label) => {
+    const select = $(id), chosen = select.value;
+    select.replaceChildren();
+    items.forEach(item => { const o = el('option', label(item)); o.value = item.id; select.append(o); });
+    if ([...select.options].some(o => o.value === chosen)) select.value = chosen;
+  };
+  const flightLabel = f => f.flightNumber + '  ' + f.origin + ' → ' + f.destination + '  (' + f.totalSeats + ' seats)';
+  fill('bFlight', Array.isArray(flights) ? flights : [], flightLabel);
+  fill('mFlight', Array.isArray(flights) ? flights : [], flightLabel);
+  fill('bPassenger', Array.isArray(passengers) ? passengers : [], p => p.firstName + ' ' + p.lastName);
+}
+
+async function showBookings() {
+  const out = $('bookingsOut'), flightId = $('bFlight').value;
+  if (!flightId) { out.replaceChildren(el('div', 'No flight to show. Add one first.', 'empty')); return; }
+  const r = await call('GET', '/api/flights/' + flightId + '/bookings', 'bookingsWire');
+  if (r.status === 404 || r.status === 405) return locked(out, '6.1', 'Booking a flight');
+  if (!r.ok || !Array.isArray(r.data)) return problem(out, r);
+  const parts = [];
+  const seats = await fetch('/api/flights/' + flightId + '/seats').then(x => x.ok ? x.json() : null).catch(() => null);
+  if (seats && seats.totalSeats != null) {
+    const bar = el('span', null, 'bar'), fill = el('i');
+    fill.style.width = Math.min(100, Math.round(100 * seats.bookedSeats / Math.max(1, seats.totalSeats))) + '%';
+    bar.append(fill);
+    const line = el('p');
+    line.append(bar, document.createTextNode('Seats: ' + seats.bookedSeats + ' of ' + seats.totalSeats + ' booked, '
+        + seats.freeSeats + ' free' + (seats.standby != null ? ', ' + seats.standby + ' waiting' : '') + '.'));
+    parts.push(line);
+  } else {
+    parts.push(el('p', 'The seat count appears here with ticket 6.2.', 'sub'));
+  }
+  if (r.data.length === 0) {
+    parts.push(el('div', 'This flight has no bookings yet.', 'empty'));
+  } else {
+    parts.push(simpleTable(['Booking', 'Passenger', 'Status', 'Price', 'Booked at', ''], r.data.map(b => {
+      const actions = el('span');
+      const bags = el('button', 'Luggage', 'ghost small');
+      bags.addEventListener('click', () => { $('lBooking').value = b.id; showLuggage(); });
+      actions.append(bags);
+      if (b.status !== 'CANCELLED') {
+        const stop = el('button', 'Cancel', 'danger small');
+        stop.style.marginLeft = '6px';
+        stop.addEventListener('click', async () => {
+          const c = await call('POST', '/api/bookings/' + b.id + '/cancel', 'bookingsWire');
+          if (c.status === 404 || c.status === 405) return locked($('bookOut'), '6.2', 'Cancelling a booking');
+          if (!c.ok) problem($('bookOut'), c); else $('bookOut').replaceChildren(el('div', 'Booking ' + b.id + ' is cancelled.', 'empty'));
+          showBookingsQuietly();
+        });
+        actions.append(stop);
+      }
+      return ['#' + b.id, knownPassengers[b.passengerId] || 'passenger ' + b.passengerId, statusBadge(b.status),
+              money(b.priceEur), when(b.bookedAt), actions];
+    })));
+  }
+  const waiting = await fetch('/api/flights/' + flightId + '/standby').then(x => x.ok ? x.json() : null).catch(() => null);
+  if (Array.isArray(waiting) && waiting.length) {
+    parts.push(el('p', 'Standby list, next in line first: ' + waiting.map(b => '#' + b.id + ' '
+        + (knownPassengers[b.passengerId] || 'passenger ' + b.passengerId)).join(', ') + '.'));
+  }
+  out.replaceChildren(...parts);
+}
+// The same, but keeps the request of the action that came before it in the wire box.
+async function showBookingsQuietly() {
+  const wire = $('bookingsWire'), kept = [...wire.childNodes];
+  await showBookings();
+  wire.replaceChildren(...kept);
+}
+
+async function bookFlight() {
+  const body = { passengerId: $('bPassenger').value === '' ? null : Number($('bPassenger').value),
+                 priceEur: $('bPrice').value === '' ? null : Number($('bPrice').value) };
+  if ($('bStandby').checked) body.standby = true;
+  const flightId = $('bFlight').value;
+  const out = $('bookOut');
+  if (!flightId) { out.replaceChildren(el('div', 'Choose a flight first.', 'empty')); return; }
+  const r = await call('POST', '/api/flights/' + flightId + '/bookings', 'bookingsWire', body);
+  if (r.status === 405 || notBuilt(r))
+    return locked(out, '6.1', 'Booking a flight');
+  if (!r.ok) { problem(out, r, NEW_BOOKING); return showBookingsQuietly(); }
+  clearMarks(NEW_BOOKING);
+  out.replaceChildren(el('div', 'Booking ' + (r.data && r.data.id) + ' is ' + (r.data && r.data.status) + '.',
+      r.data && r.data.status === 'STANDBY' ? 'empty' : 'yes'));
+  showBookingsQuietly();
+}
+
+async function showLuggage(keepWire) {
+  const id = $('lBooking').value.trim(), out = $('luggageOut');
+  if (id === '') { out.replaceChildren(el('div', 'Type a booking id.', 'empty')); return; }
+  const wire = $('luggageWire'), kept = [...wire.childNodes];
+  const r = await call('GET', '/api/bookings/' + encodeURIComponent(id) + '/luggage', 'luggageWire');
+  if (keepWire) wire.replaceChildren(...kept);
+  if (r.status === 405 || notBuilt(r))
+    return locked(out, '6.4', 'Checking in luggage');
+  if (!r.ok || !r.data || !Array.isArray(r.data.pieces)) return problem(out, r);
+  const d = r.data, parts = [];
+  parts.push(d.pieces.length === 0 ? el('div', 'Booking ' + id + ' has no luggage yet.', 'empty')
+      : simpleTable(['Piece', 'Weight', 'Fee'], d.pieces.map(p => ['#' + p.id, p.weightKg + ' kg', money(p.feeEur)])));
+  parts.push(el('p', d.totalWeightKg + ' kg in total, ' + d.freeAllowanceKg + ' kg are free. Fees: ' + money(d.totalFeeEur) + '.'));
+  out.replaceChildren(...parts);
+}
+
+async function addLuggage() {
+  const id = $('lBooking').value.trim(), out = $('luggageOut');
+  if (id === '') { out.replaceChildren(el('div', 'Type a booking id.', 'empty')); return; }
+  const weight = $('lWeight').value === '' ? null : Number($('lWeight').value);
+  const r = await call('POST', '/api/bookings/' + encodeURIComponent(id) + '/luggage', 'luggageWire', { weightKg: weight });
+  if (r.status === 405 || notBuilt(r))
+    return locked(out, '6.4', 'Checking in luggage');
+  if (!r.ok) return problem(out, r, { weightKg: 'lWeight' });
+  clearMarks({ weightKg: 'lWeight' });
+  await showLuggage(true);
+  out.prepend(el('div', 'Checked in ' + r.data.weightKg + ' kg. Fee for this piece: ' + money(r.data.feeEur) + '.', 'yes'));
+}
+
+async function showManifest() {
+  const out = $('manifestOut'), flightId = $('mFlight').value;
+  if (!flightId) { out.replaceChildren(el('div', 'No flight to show.', 'empty')); return; }
+  const r = await call('GET', '/api/flights/' + flightId + '/manifest', 'manifestWire');
+  if (r.status === 404 || r.status === 405) return locked(out, '6.5', 'The manifest');
+  if (!r.ok || !r.data || !Array.isArray(r.data.passengers)) return problem(out, r);
+  const d = r.data, parts = [];
+  parts.push(el('p', d.flightNumber + '  ' + d.origin + ' → ' + d.destination + '  ·  ' + when(d.departureTime) + '  ·  '
+      + d.passengerCount + ' on board'));
+  parts.push(d.passengers.length === 0 ? el('div', 'Nobody has a confirmed booking on this flight.', 'empty')
+      : simpleTable(['Last name', 'First name', 'Passport', 'Luggage', 'Booking'], d.passengers.map(p =>
+          [p.lastName, p.firstName, p.passportMasked, p.luggagePieces + ' pieces, ' + p.luggageWeightKg + ' kg', '#' + p.bookingId])));
+  out.replaceChildren(...parts);
+}
+
+async function showSales() {
+  const out = $('salesOut');
+  const r = await call('GET', '/api/reports/sales', 'salesWire');
+  if (r.status === 404 || r.status === 405) return locked(out, '6.6', 'The sales report');
+  if (!r.ok || !Array.isArray(r.data)) return problem(out, r);
+  out.replaceChildren(simpleTable(['Flight', 'Sold', 'Waiting', 'Tickets', 'Luggage fees', 'Load'], r.data.map(s => {
+    const load = el('span'), bar = el('span', null, 'bar'), fill = el('i');
+    fill.style.width = Math.min(100, Number(s.loadFactorPercent) || 0) + '%';
+    bar.append(fill); load.append(bar, document.createTextNode(s.loadFactorPercent + ' %'));
+    return [s.flightNumber, s.confirmedBookings + ' of ' + s.totalSeats, s.standbyBookings, money(s.ticketRevenueEur),
+            money(s.luggageFeesEur), load];
+  })));
+}
+
+async function findRoute() {
+  const out = $('routeOut');
+  const from = $('rFrom').value.trim().toUpperCase(), to = $('rTo').value.trim().toUpperCase();
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  const r = await call('GET', '/api/routes?' + params.toString(), 'routeWire');
+  if (r.status === 405 || notBuilt(r))
+    return locked(out, '6.7', 'The route finder');
+  if (!r.ok || !r.data || !Array.isArray(r.data.airports)) return problem(out, r);
+  out.replaceChildren(el('div', r.data.airports.join('  →  '), 'route'),
+      el('p', r.data.flights + (r.data.flights === 1 ? ' flight' : ' flights') + ' from ' + r.data.from + ' to ' + r.data.to + '.', 'sub'));
+}
+
 // Stage 4: wrong requests on purpose, and a check of how your API answers each of them.
 const REPORT = [
   { what: 'A flight that does not exist', method: 'GET', url: '/api/flights/9999', want: 404, ticket: '4.4' },
@@ -710,6 +962,15 @@ $('pBad').addEventListener('click', () => {
   $('pFirst').value = ''; $('pLast').value = 'Hoxha'; $('pEmail').value = 'not-an-email'; $('pPass').value = 'ab 12';
 });
 $('rGo').addEventListener('click', runReport);
+$('bGo').addEventListener('click', bookFlight);
+$('bShow').addEventListener('click', showBookings);
+$('bFlight').addEventListener('change', showBookings);
+$('bRefresh').addEventListener('click', async () => { await loadBookingChoices(); showBookings(); });
+$('lGo').addEventListener('click', addLuggage);
+$('lShow').addEventListener('click', () => showLuggage());
+$('mGo').addEventListener('click', showManifest);
+$('sGo').addEventListener('click', showSales);
+$('rtGo').addEventListener('click', findRoute);
 $('tGo').addEventListener('click', () => { timetablePage = 0; loadTimetable(); });
 $('tPrev').addEventListener('click', () => { if (timetablePage > 0) { timetablePage--; loadTimetable(); } });
 $('tNext').addEventListener('click', () => { if (timetablePage < timetableLast) { timetablePage++; loadTimetable(); } });
@@ -717,6 +978,7 @@ $('tNext').addEventListener('click', () => { if (timetablePage < timetableLast) 
 $('dId').addEventListener('keydown', e => { if (e.key === 'Enter') loadDetail(); });
 
 loadStatus(); loadFlights(); loadTimetable(); loadDetail(); loadAirports(); loadPassengers(); loadInfo(); loadWiring();
+loadBookingChoices().then(showBookings);
 </script>
 </body>
 </html>

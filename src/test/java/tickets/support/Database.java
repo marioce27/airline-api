@@ -167,6 +167,23 @@ public final class Database {
         return OptionalLong.of(statistics.getEntityLoadCount() - before);
     }
 
+    /**
+     * Runs the action and tells how many SQL statements the application sent to the database while
+     * it ran. Empty when the application does not use JPA.
+     */
+    public OptionalLong statementsWhile(Runnable action) {
+        EntityManagerFactory factory = context.getBeanProvider(EntityManagerFactory.class).getIfAvailable();
+        if (factory == null) {
+            action.run();
+            return OptionalLong.empty();
+        }
+        Statistics statistics = factory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        long before = statistics.getPrepareStatementCount();
+        action.run();
+        return OptionalLong.of(statistics.getPrepareStatementCount() - before);
+    }
+
     private static Object[] describe(Object[] args) {
         Object[] shown = new Object[args.length];
         for (int i = 0; i < args.length; i++) {

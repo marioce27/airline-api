@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @SpringBootTest(classes = airline.AirlineApplication.class,
         // From stage 5 on: every test class works on its own empty database in memory, never on your real one.
-        properties = "spring.datasource.url=jdbc:h2:mem:tickets;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
+        properties = "spring.datasource.url=jdbc:h2:mem:tickets;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=20000")
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class HttpTicketTest {

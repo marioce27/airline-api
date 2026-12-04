@@ -1,6 +1,7 @@
 package airline.controller;
 
 import airline.config.AirlineProperties;
+import airline.dto.TimetablePage;
 import airline.exception.NotFoundException;
 import airline.model.Flight;
 import airline.dto.FlightPatch;
@@ -24,7 +25,6 @@ import java.util.stream.Stream;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
-
 
     private final FlightService flightService;
     private final AirlineProperties airlineProperties;
@@ -67,6 +67,17 @@ public class ApiController {
             return flightService.search(origin, destination, status, sort, order, limit);
     }
 
+    @GetMapping("/timetable")
+    public TimetablePage timetable(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(required = false) String origin,
+            @RequestParam(required = false) String destination,
+            @RequestParam(required = false) String status
+    ){
+        return flightService.timeTable(page, size, origin, destination, status);
+    }
+
 
 
     @PostMapping("/flights")
@@ -103,5 +114,6 @@ public class ApiController {
 
         return ResponseEntity.noContent().build();
     }
+
 
 }

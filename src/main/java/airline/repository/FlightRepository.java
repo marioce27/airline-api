@@ -2,10 +2,13 @@ package airline.repository;
 
 import airline.model.Flight;
 
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.Optional;
 
 import airline.model.FlightStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -28,5 +31,23 @@ public interface FlightRepository extends JpaRepository<Flight, Integer> {
     @Query("SELECT f FROM Flight f WHERE UPPER(f.origin) = :code")
     List<Flight> findByOriginIgnoreCase(@Param("code") String code);
 
+    @Query(value = """
+        SELECT f FROM Flight f
+        WHERE (:origin IS NULL OR UPPER(f.origin) = :origin)
+          AND (:destination IS NULL OR UPPER(f.destination) = :destination)
+          AND (:status IS NULL OR f.status = :status)
+        """,
+            countQuery = """
+        SELECT COUNT(f) FROM Flight f
+        WHERE (:origin IS NULL OR UPPER(f.origin) = :origin)
+          AND (:destination IS NULL OR UPPER(f.destination) = :destination)
+          AND (:status IS NULL OR f.status = :status)
+        """)
+    Page<Flight> findTimetable(
+            @Param("origin") String origin,
+            @Param("destination") String destination,
+            @Param("status") FlightStatus status,
+            Pageable pageable
+    );
 
 }

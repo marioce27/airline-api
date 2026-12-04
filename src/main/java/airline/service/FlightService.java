@@ -1,5 +1,6 @@
 package airline.service;
 
+import airline.dto.TimetablePage;
 import airline.exception.DuplicateFlightNumberException;
 import airline.repository.AirportRepository;
 import airline.model.Flight;
@@ -8,14 +9,16 @@ import airline.repository.FlightRepository;
 import airline.model.FlightStatus;
 import airline.exception.InvalidFlightException;
 import airline.dto.NewFlight;
-
-
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
+import org.springframework.data.domain.Pageable;
 import javax.swing.text.html.Option;
+
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -23,7 +26,7 @@ import java.util.stream.Stream;
 public class FlightService {
 
 
-
+    private static final int MAX_PAGE_SIZE = 50;
     private final FlightRepository flightRepository;
     private final AirportRepository airportRepository;
 
@@ -90,6 +93,35 @@ public class FlightService {
         }
 
         return stream.toList();
+    }
+
+
+    public TimetablePage timeTable( int page, int size, String origin, String destination, String status){
+
+        if( page < 0){
+            throw new IllegalArgumentException("Page must be at least 0!");
+        }
+
+        if(size < 1 || size > MAX_PAGE_SIZE ){
+            throw new IllegalArgumentException("Size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("departureTime", "id"));
+
+        Page<Flight> result = flightRepository.findTimetable(
+                normalizeCode(origin),
+                normalizeCode(destination),
+                parseStatus(status),
+                pageable);
+
+        return new TimetablePage(
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages());
+
+
     }
 
     public void validateRoute( NewFlight request){
@@ -198,6 +230,27 @@ public class FlightService {
             case "totalSeats" -> Comparator.comparingInt(Flight::getTotalSeats);
             default -> throw new IllegalArgumentException("Unknown sort field: " + sort);
         };
+    }
+
+    private FlightStatus parseStatus( String status){
+
+        if(status == null){
+            return null;
+        }
+        try{
+            return FlightStatus.valueOf(status);
+        }catch(IllegalArgumentException e){
+            throw new IllegalArgumentException("Invalid status!");
+        }
+
+    }
+
+    private String normalizeCode(String code){
+
+        if(code==null || code.isBlank()){
+            return null;
+        }
+        return code.trim().toUpperCase();
     }
 
 }

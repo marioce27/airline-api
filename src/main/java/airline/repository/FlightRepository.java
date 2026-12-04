@@ -1,7 +1,7 @@
 package airline.repository;
 
 import airline.model.Flight;
-
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
@@ -10,6 +10,7 @@ import java.util.Optional;
 import airline.model.FlightStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -49,6 +50,10 @@ public interface FlightRepository extends JpaRepository<Flight, Integer> {
             @Param("status") FlightStatus status,
             Pageable pageable
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM Flight f WHERE f.id = :id")
+    Optional<Flight> findByIdForUpdate(@Param("id") Integer id);
 
 
 

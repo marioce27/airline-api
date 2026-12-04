@@ -1,7 +1,9 @@
 package airline.service;
 
+import airline.exception.ConflictException;
 import airline.exception.InvalidPassengerException;
 import airline.model.Passenger;
+import airline.repository.BookingRepository;
 import airline.repository.PassengerRepository;
 import airline.dto.PassengerRequest;
 import airline.dto.PassengerResponse;
@@ -28,9 +30,11 @@ public class PassengerService {
     private final PassengerRepository passengerRepository;
     private static final String EMAIL_REGEX = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
     private static final String PASSPORT_REGEX = "[A-Z0-9]{6,12}";
+    private final BookingRepository bookingRepository;
 
-    public PassengerService( PassengerRepository passengerRepository){
+    public PassengerService( PassengerRepository passengerRepository, BookingRepository bookingRepository){
         this.passengerRepository = passengerRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     private PassengerResponse toResponse(Passenger passenger) {
@@ -152,6 +156,9 @@ public class PassengerService {
         }
 
         return passengerRepository.findById(id).map(existing -> {
+            if (bookingRepository.existsByPassengerId(id)) {
+                throw new ConflictException("Passenger " + id + " has bookings and cannot be deleted.");
+            }
             PassengerResponse response = toResponse(existing);
             passengerRepository.delete(existing);
             return response;

@@ -3,6 +3,7 @@ package airline.controller;
 
 import airline.dto.BookingResponse;
 import airline.dto.NewBooking;
+import airline.dto.SeatsResponse;
 import airline.model.Booking;
 import airline.service.BookingService;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -36,6 +37,16 @@ public class BookingController {
         return ResponseEntity.created(location).body(booking);
     }
 
+    @PostMapping("/bookings/{id}/cancel")
+    public BookingResponse cancel(@PathVariable Integer id) {
+        return bookingService.cancel(id);
+    }
+
+    @GetMapping("/flights/{flightId}/seats")
+    public SeatsResponse seats(@PathVariable Integer flightId) {
+        return bookingService.seats(flightId);
+    }
+
 
 
     @GetMapping("/bookings/{id}")
@@ -56,6 +67,8 @@ public class BookingController {
     public List<BookingResponse> forPassenger(@PathVariable Integer bookingId){
         return bookingService.forPassenger(bookingId);
     }
+
+
 
 
 }

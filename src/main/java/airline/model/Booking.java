@@ -52,5 +52,8 @@ public class Booking {
     public BigDecimal getPriceEur() { return priceEur; }
     public LocalDateTime getBookedAt() { return bookedAt; }
 
+    public void cancel() {
+        this.status = BookingStatus.CANCELLED;
+    }
 
 }

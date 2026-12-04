@@ -1,10 +1,13 @@
 package airline.service;
 
 import airline.dto.TimetablePage;
+import airline.exception.ConflictException;
 import airline.exception.DuplicateFlightNumberException;
+import airline.model.BookingStatus;
 import airline.repository.AirportRepository;
 import airline.model.Flight;
 import airline.dto.FlightPatch;
+import airline.repository.BookingRepository;
 import airline.repository.FlightRepository;
 import airline.model.FlightStatus;
 import airline.exception.InvalidFlightException;
@@ -29,10 +32,13 @@ public class FlightService {
     private static final int MAX_PAGE_SIZE = 50;
     private final FlightRepository flightRepository;
     private final AirportRepository airportRepository;
+    private final BookingRepository bookingRepository;
 
-    public FlightService(FlightRepository flightRepository, AirportRepository airportRepository){
+
+    public FlightService(FlightRepository flightRepository, AirportRepository airportRepository,BookingRepository bookingRepository){
         this.airportRepository = airportRepository;
         this.flightRepository = flightRepository;
+        this.bookingRepository = bookingRepository;
     }
 
 
@@ -172,14 +178,16 @@ public class FlightService {
         ensureUniqueFlightNumber(request.flightNumber(), id);
 
         return flightRepository.findById(id).map(existing -> {
+            long booked = bookingRepository.countByFlightIdAndStatus(id, BookingStatus.CONFIRMED);
+            if (request.totalSeats() < booked) {
+                throw new ConflictException("Flight " + id + " has " + booked
+                        + " confirmed bookings and cannot have " + request.totalSeats() + " seats.");
+            }
+
             existing.setFlightNumber(request.flightNumber());
-
             existing.setOrigin(request.origin());
-
             existing.setDestination(request.destination());
-
             existing.setDepartureTime(request.departureTime());
-
             existing.setTotalSeats(request.totalSeats());
 
             return flightRepository.save(existing);
@@ -206,17 +214,22 @@ public class FlightService {
         });
     }
 
-    public Optional<Flight> delete(int id){
+    public Optional<Flight> delete(int id) {
 
-        if(id <= 0){
+        if (id <= 0) {
             return Optional.empty();
         }
 
         return flightRepository.findById(id).map(existing -> {
+            if (bookingRepository.existsByFlightId(id)) {
+                throw new ConflictException("Flight " + id + " has bookings and cannot be deleted.");
+            }
             flightRepository.delete(existing);
             return existing;
         });
+
     }
+
 
     public List<Flight> all() {
         return flightRepository.findAll();

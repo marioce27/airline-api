@@ -28,7 +28,7 @@ public interface FlightRepository extends JpaRepository<Flight, Integer> {
             @Param("status") FlightStatus status
     );
 
-    @Query("SELECT f FROM Flight f WHERE UPPER(f.origin) = :code")
+    @Query("SELECT f FROM Flight f WHERE UPPER(f.origin) = :code ORDER BY f.departureTime, f.id")
     List<Flight> findByOriginIgnoreCase(@Param("code") String code);
 
     @Query(value = """
@@ -49,5 +49,7 @@ public interface FlightRepository extends JpaRepository<Flight, Integer> {
             @Param("status") FlightStatus status,
             Pageable pageable
     );
+
+
 
 }

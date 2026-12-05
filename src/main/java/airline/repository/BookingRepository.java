@@ -2,10 +2,12 @@ package airline.repository;
 
 import airline.model.Booking;
 import airline.model.BookingStatus;
+import airline.model.Flight;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Integer> {
 
@@ -27,4 +29,11 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
 
     boolean existsByPassengerId(Integer passengerId);
 
+
+    List<Booking> findByFlightIdAndStatusOrderByIdAsc(Integer flightId, BookingStatus status);
+
+    Optional<Booking> findFirstByFlightIdAndStatusOrderByIdAsc(Integer flightId, BookingStatus status);
+
+
+    Integer flight(Flight flight);
 }

@@ -12,6 +12,7 @@ import airline.repository.FlightRepository;
 import airline.model.FlightStatus;
 import airline.exception.InvalidFlightException;
 import airline.dto.NewFlight;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -33,12 +34,17 @@ public class FlightService {
     private final FlightRepository flightRepository;
     private final AirportRepository airportRepository;
     private final BookingRepository bookingRepository;
+    private final BookingService bookingService;
 
 
-    public FlightService(FlightRepository flightRepository, AirportRepository airportRepository,BookingRepository bookingRepository){
+    public FlightService(FlightRepository flightRepository,
+                         AirportRepository airportRepository,
+                         BookingRepository bookingRepository,
+                         BookingService bookingService){
         this.airportRepository = airportRepository;
         this.flightRepository = flightRepository;
         this.bookingRepository = bookingRepository;
+        this.bookingService = bookingService;
     }
 
 
@@ -173,11 +179,15 @@ public class FlightService {
         return flightRepository.save(flight);
     }
 
+
+    @Transactional
     public Optional<Flight> replace(int id, NewFlight request) {
+
         validateRoute(request);
+
         ensureUniqueFlightNumber(request.flightNumber(), id);
 
-        return flightRepository.findById(id).map(existing -> {
+        return flightRepository.findByIdForUpdate(id).map(existing -> {
             long booked = bookingRepository.countByFlightIdAndStatus(id, BookingStatus.CONFIRMED);
             if (request.totalSeats() < booked) {
                 throw new ConflictException("Flight " + id + " has " + booked
@@ -190,7 +200,10 @@ public class FlightService {
             existing.setDepartureTime(request.departureTime());
             existing.setTotalSeats(request.totalSeats());
 
-            return flightRepository.save(existing);
+            Flight saved = flightRepository.save(existing);
+
+            bookingService.fillFreeSeats(saved);
+            return saved;
         });
     }
 

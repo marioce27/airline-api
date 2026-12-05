@@ -55,28 +55,46 @@ public class BookingService {
         }
 
         long bookedSeats = bookingRepository.countByFlightIdAndStatus(flightId, BookingStatus.CONFIRMED);
-        if (bookedSeats >= flight.getTotalSeats()) {
+        boolean full = bookedSeats >= flight.getTotalSeats();
+
+        BookingStatus status;
+        if (!full) {
+            status = BookingStatus.CONFIRMED;
+        } else if (request.wantsStandby()) {
+            status = BookingStatus.STANDBY;
+        } else {
             throw new ConflictException("Flight " + flightId + " is full: all "
                     + flight.getTotalSeats() + " seats are booked.");
         }
 
-        Booking booking = new Booking(flight, passenger, request.priceEur(), LocalDateTime.now());
+        Booking booking = new Booking(flight, passenger, request.priceEur(), LocalDateTime.now(), status);
         return BookingResponse.from(bookingRepository.save(booking));
 
     }
 
     @Transactional
     public BookingResponse cancel(Integer id) {
-        Booking booking = bookingRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("There is no booking with this id: " + id));
 
-        if (booking.getStatus() == BookingStatus.CANCELLED) {
-            throw new ConflictException("Booking " + id + " is already cancelled.");
+        Booking booking = bookingRepository.findById(id).
+                orElseThrow(() -> new NotFoundException("Couldn't find a booking with this id:" + id  ));
+
+        if( booking.getStatus() == BookingStatus.CANCELLED){
+            throw new ConflictException("This booking "+id +" is already cancelled!");
         }
 
-        booking.cancel();      // no save needed: dirty checking writes it at commit
-        return BookingResponse.from(booking);
+        Integer flightId = booking.getFlight().getId();
+        flightRepository.findByIdForUpdate(flightId);      // take the flight's key
 
+        boolean freedSeat = booking.getStatus() == BookingStatus.CONFIRMED;
+
+        booking.cancel();
+
+        if(freedSeat){
+            bookingRepository.findFirstByFlightIdAndStatusOrderByIdAsc(flightId, BookingStatus.STANDBY).ifPresent(next -> next.confirm());
+        }
+
+
+        return BookingResponse.from(booking);
     }
 
 
@@ -122,8 +140,42 @@ public class BookingService {
                 .orElseThrow(() -> new NotFoundException("There is no flight with this id: " + flightId));
 
         long booked = bookingRepository.countByFlightIdAndStatus(flightId, BookingStatus.CONFIRMED);
+        long waiting = bookingRepository.countByFlightIdAndStatus(flightId, BookingStatus.STANDBY);
 
-        return new SeatsResponse(flightId, flight.getTotalSeats(), booked, flight.getTotalSeats() - booked);
+        return new SeatsResponse(flightId, flight.getTotalSeats(), booked, flight.getTotalSeats() - booked,waiting);
+    }
+
+
+    @Transactional
+    public void fillFreeSeats(Flight flight) {
+
+        long booked = bookingRepository.countByFlightIdAndStatus(flight.getId(), BookingStatus.CONFIRMED);
+
+        long free = flight.getTotalSeats() - booked;
+
+        List<Booking> waiting = bookingRepository.findByFlightIdAndStatusOrderByIdAsc(
+                flight.getId(), BookingStatus.STANDBY);
+
+        for (Booking booking : waiting) {
+            if (free <= 0) {
+                break;
+            }
+            booking.confirm();
+            free--;
+        }
+    }
+
+    public List<BookingResponse> standbyList(Integer flightId){
+
+        if( !flightRepository.existsById(flightId) ){
+            throw new NotFoundException("This flight id:"+ flightId + " doesn't exist");
+        }
+
+        return toResponses(bookingRepository.findByFlightIdAndStatusOrderByIdAsc(
+                flightId, BookingStatus.STANDBY));
+
+
+
     }
 
 

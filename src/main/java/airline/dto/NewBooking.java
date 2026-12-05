@@ -12,5 +12,12 @@ public record NewBooking(
 
         @NotNull(message = "Is required!")
         @PositiveOrZero(message = "Must be positive or 0")
-        BigDecimal priceEur
-) { }
+        BigDecimal priceEur,
+
+        Boolean standby
+) {
+
+        public boolean wantsStandby(){
+                return Boolean.TRUE.equals(standby);
+        }
+}

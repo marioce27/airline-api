@@ -68,6 +68,11 @@ public class BookingController {
         return bookingService.forPassenger(bookingId);
     }
 
+    @GetMapping("/flights/{flightId}/standby")
+    public List<BookingResponse> standby(@PathVariable Integer flightId){
+        return bookingService.standbyList(flightId);
+    }
+
 
 
 

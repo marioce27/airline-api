@@ -37,12 +37,12 @@ public class Booking {
     protected Booking() {
     }
 
-    public Booking(Flight flight, Passenger passenger, BigDecimal priceEur, LocalDateTime bookedAt) {
+    public Booking(Flight flight, Passenger passenger, BigDecimal priceEur, LocalDateTime bookedAt, BookingStatus status) {
         this.flight = flight;
         this.passenger = passenger;
         this.priceEur = priceEur;
         this.bookedAt = bookedAt;
-        this.status = BookingStatus.CONFIRMED;
+        this.status = status;
     }
 
     public Integer getId() { return id; }
@@ -54,6 +54,10 @@ public class Booking {
 
     public void cancel() {
         this.status = BookingStatus.CANCELLED;
+    }
+
+    public void confirm(){
+        this.status = BookingStatus.CONFIRMED;
     }
 
 }

@@ -21,6 +21,7 @@ public class AirportService {
     }
 
     public List<Airport> all() {
+
         return airportRepository.findAllByOrderByCodeAsc();
     }
 

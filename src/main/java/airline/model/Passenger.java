@@ -41,8 +41,6 @@ public class Passenger {
         return id;
     }
 
-
-
     public String getFirstName() {
         return firstName;
     }

@@ -43,11 +43,7 @@ public class ApiController {
 
     @GetMapping("/info")
     public AirlineProperties info() {
-        return new AirlineProperties(
-                airlineProperties.name(),
-                airlineProperties.hub(),
-                airlineProperties.freeBaggageKg()
-        );
+        return airlineProperties;
     }
 
     @GetMapping("/flights/{id}")

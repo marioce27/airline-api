@@ -1,6 +1,8 @@
 package airline.repository;
 
+import airline.dto.FlightLuggageFees;
 import airline.dto.LuggageSummary;
+import airline.model.BookingStatus;
 import airline.model.Luggage;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -19,4 +21,14 @@ public interface LuggageRepository extends JpaRepository<Luggage, Integer> {
         GROUP BY l.booking.id
         """)
     List<LuggageSummary> summarizeByFlight(@Param("flightId") Integer flightId);
+
+
+    @Query("""
+        SELECT new airline.dto.FlightLuggageFees(b.flight.id, SUM(l.feeEur))
+        FROM Luggage l
+        JOIN l.booking b
+        WHERE b.status = :confirmed
+        GROUP BY b.flight.id
+        """)
+    List<FlightLuggageFees> luggageFeesPerFlight(@Param("confirmed") BookingStatus confirmed);
 }

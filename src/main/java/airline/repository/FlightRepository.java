@@ -1,5 +1,7 @@
 package airline.repository;
 
+import airline.dto.FlightBookingStats;
+import airline.model.BookingStatus;
 import airline.model.Flight;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
@@ -56,5 +58,18 @@ public interface FlightRepository extends JpaRepository<Flight, Integer> {
     Optional<Flight> findByIdForUpdate(@Param("id") Integer id);
 
 
+
+    @Query("""
+        SELECT new airline.dto.FlightBookingStats(
+            f.id, f.flightNumber, f.totalSeats,
+            SUM(CASE WHEN b.status = :confirmed THEN 1 ELSE 0 END),
+            SUM(CASE WHEN b.status = :standby   THEN 1 ELSE 0 END),
+            SUM(CASE WHEN b.status = :confirmed THEN b.priceEur END))
+        FROM Flight f
+        LEFT JOIN Booking b ON b.flight = f
+        GROUP BY f.id, f.flightNumber, f.totalSeats
+        """)
+    List<FlightBookingStats> bookingStatsPerFlight(@Param("confirmed") BookingStatus confirmed,
+                                                   @Param("standby") BookingStatus standby);
 
 }

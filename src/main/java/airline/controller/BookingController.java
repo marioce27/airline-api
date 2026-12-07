@@ -2,10 +2,12 @@ package airline.controller;
 
 
 import airline.dto.BookingResponse;
+import airline.dto.Manifest;
 import airline.dto.NewBooking;
 import airline.dto.SeatsResponse;
 import airline.model.Booking;
 import airline.service.BookingService;
+import airline.service.ManifestService;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +23,11 @@ public class BookingController {
 
 
     private final BookingService bookingService;
+    private final ManifestService manifestService;
 
-    public BookingController(BookingService bookingService){
+    public BookingController(BookingService bookingService, ManifestService manifestService){
         this.bookingService = bookingService;
+        this.manifestService=manifestService;
     }
 
 
@@ -71,6 +75,11 @@ public class BookingController {
     @GetMapping("/flights/{flightId}/standby")
     public List<BookingResponse> standby(@PathVariable Integer flightId){
         return bookingService.standbyList(flightId);
+    }
+
+    @GetMapping("/flights/{flightId}/manifest")
+    public Manifest manifest(@PathVariable Integer flightId) {
+        return manifestService.manifest(flightId);
     }
 
 

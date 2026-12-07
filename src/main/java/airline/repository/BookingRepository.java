@@ -4,6 +4,8 @@ import airline.model.Booking;
 import airline.model.BookingStatus;
 import airline.model.Flight;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -36,4 +38,13 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
 
 
     Integer flight(Flight flight);
+
+    @Query("""
+        SELECT b FROM Booking b
+        JOIN FETCH b.passenger p
+        WHERE b.flight.id = :flightId AND b.status = :status
+        ORDER BY p.lastName, p.firstName, b.id
+        """)
+    List<Booking> findForManifest(@Param("flightId") Integer flightId,
+                                  @Param("status") BookingStatus status);
 }

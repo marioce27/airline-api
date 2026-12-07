@@ -72,4 +72,13 @@ public class Passenger {
     public void setPassportNumber(String passportNumber) {
         this.passportNumber = passportNumber;
     }
+
+    //Creating a mask for the passport -> ******1234
+    public String getPassportMasked() {
+        if (passportNumber == null || passportNumber.length() <= 4) {
+            return passportNumber;
+        }
+        int starsCount = passportNumber.length() - 4;
+        return "*".repeat(starsCount) + passportNumber.substring(starsCount);
+    }
 }

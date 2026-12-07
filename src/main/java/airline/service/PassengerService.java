@@ -43,21 +43,10 @@ public class PassengerService {
                 passenger.getFirstName(),
                 passenger.getLastName(),
                 passenger.getEmail(),
-                maskPassport(passenger.getPassportNumber())
+                passenger.getPassportMasked()
         );
     }
 
-
-    //Creating a mask for the passport -> ******1234
-    private String maskPassport(String passportNumber) {
-        if (passportNumber == null || passportNumber.length() <= 4) {
-            return passportNumber;
-        }
-        int starsCount = passportNumber.length() - 4;
-        String stars = "*".repeat(starsCount);
-        String lastFour = passportNumber.substring(starsCount);
-        return stars + lastFour;
-    }
 
 
 

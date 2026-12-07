@@ -1,0 +1,3 @@
+# Course-owned. Lets the checks of stage 7 switch on broken versions of the API and of the database
+# layer while they run your tests. It changes nothing while you run tests or the application yourself.
+org.springframework.context.ApplicationContextInitializer=tickets.stage7.CourseCheckInitializer

@@ -93,16 +93,17 @@ The real business. This stage has the rules that make an airline an airline.
 | [6.6](stage-6/06-sales-report.md) | Sales report | GROUP BY from Java, load factor per flight |
 | [6.7](stage-6/07-routes.md) | (Stretch, optional) Find a route | a graph and breadth-first search |
 
-## Stage 7: Prove it works, then ship it
+## Stage 7: Prove it works, then ship it (ready)
 
 You have been relying on my tests. Now you write your own, and make the project presentable.
 
 | Ticket | Feature | You practise |
 |---|---|---|
-| 7.1 | Test the luggage fee calculation | JUnit, edge cases |
-| 7.2 | Test the booking rules without a database | Mockito |
-| 7.3 | Test the flight endpoints | web slice tests |
-| 7.4 | Test your queries | data slice tests |
-| 7.5 | Ship it | README, OpenAPI docs, Docker Compose with PostgreSQL, push to GitHub |
+| [7.1](stage-7/01-test-the-fee.md) | Test the luggage fee | JUnit, AssertJ, edge cases, parameterized tests |
+| [7.2](stage-7/02-test-the-rules.md) | Test the booking rules without a database | Mockito |
+| [7.3](stage-7/03-test-the-endpoints.md) | Test the flight endpoints | web slice tests with MockMvc |
+| [7.4](stage-7/04-test-the-queries.md) | Test your queries | data slice tests |
+| [7.5](stage-7/05-ship-it.md) | Ship it | API documentation with OpenAPI, README, continuous integration with GitHub Actions |
 
-Your tests in stage 7 are graded by running them against one correct and several broken versions of the code.
+Your tests in stage 7 are graded by running them against your code and against broken versions of it.
+A test is only worth something if it fails when the code is wrong.

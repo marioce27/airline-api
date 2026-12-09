@@ -72,4 +72,5 @@ public interface FlightRepository extends JpaRepository<Flight, Integer> {
     List<FlightBookingStats> bookingStatsPerFlight(@Param("confirmed") BookingStatus confirmed,
                                                    @Param("standby") BookingStatus standby);
 
+    List<Flight> findByStatus(FlightStatus status);
 }

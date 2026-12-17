@@ -64,6 +64,9 @@
   .wire .req { color: #8ec7ff; white-space: pre-wrap; word-break: break-word; }
   .wire .s2 { color: #7ee2a8; } .wire .s4 { color: #ffc46b; } .wire .s5 { color: #ff8f88; } .wire .s0 { color: #ff8f88; }
   .wire .hdr { color: #b9c7d8; }
+  .wire .by { color: #c9a7ff; cursor: pointer; }
+  .wire .by:hover { text-decoration: underline; }
+  textarea { width: 100%; min-height: 190px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
   .wire pre { margin: 6px 0 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
   .grid2 { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
@@ -234,6 +237,7 @@
       <label>Passport number <input id="pPass" value="AB1234567"></label>
       <button id="pGo">Register passenger</button>
       <button id="pBad" class="ghost">Fill in bad data</button>
+      <button id="pTwo" class="ghost">Two editors</button>
     </div>
     <div id="passengersOut"></div>
     <div class="wire" id="passengersWire"></div>
@@ -247,6 +251,7 @@
       <label>Flight <select id="bFlight"></select></label>
       <label>Passenger <select id="bPassenger"></select></label>
       <label>Price in EUR <input id="bPrice" type="number" value="129.50" step="0.01"></label>
+      <label>Fare <select id="bFare"><option value="">(not sent)</option><option>ECONOMY</option><option>BUSINESS</option></select></label>
       <label><span>Standby if full</span><input id="bStandby" type="checkbox" style="width:auto"></label>
       <button id="bGo">Book</button>
       <button id="bShow" class="ghost">Show bookings</button>
@@ -286,7 +291,8 @@
     <section>
       <h2>Sales report</h2>
       <p class="sub">Calls <code>GET /api/reports/sales</code>: one line per flight. Built in ticket 6.6.</p>
-      <div class="controls"><button id="sGo">Load the report</button></div>
+      <div class="controls"><button id="sGo">Load the report</button>
+        <button id="sXml" class="ghost">As XML</button></div>
       <div id="salesOut"></div>
       <div class="wire" id="salesWire"></div>
     </section>
@@ -300,6 +306,28 @@
       </div>
       <div id="routeOut"></div>
       <div class="wire" id="routeWire"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2>SOAP</h2>
+      <p class="sub">Calls <code>POST /services</code> with a SOAP envelope. Built in ticket 8.4.
+        <a href="/services/seats.wsdl" target="_blank" rel="noopener">The WSDL</a></p>
+      <div class="controls">
+        <label>Flight number <input id="soNumber" value="AL101"></label>
+        <button id="soGo">Ask for free seats</button>
+      </div>
+      <div id="soapOut"></div>
+      <div class="wire" id="soapWire"></div>
+    </section>
+    <section>
+      <h2>XBRL reader</h2>
+      <p class="sub">Calls <code>POST /api/xbrl/facts</code>. Built in ticket 8.5 (optional).</p>
+      <textarea id="xbText" spellcheck="false" aria-label="XBRL document"></textarea>
+      <div class="controls" style="margin-top:8px"><button id="xbGo">Read the facts</button></div>
+      <div id="xbrlOut"></div>
+      <div class="wire" id="xbrlWire"></div>
     </section>
   </div>
 
@@ -335,10 +363,19 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 let currentFlight = null;
 
 // Sends a request and shows the request line, the body sent, the status and the raw response in a "wire" box.
-async function call(method, url, wireId, body) {
+// "xml" is for the few requests that send or want XML: { accept, type, text }.
+async function call(method, url, wireId, body, xml) {
   const wire = $(wireId);
   wire.replaceChildren(el('div', method + ' ' + url, 'req'));
-  const options = { method, headers: { 'Accept': 'application/json, text/plain' } };
+  const options = { method, headers: { 'Accept': (xml && xml.accept) || 'application/json, text/plain' } };
+  const by = await answeredBy(method, url, options.headers.Accept);
+  if (by) wire.append(by);
+  if (xml && xml.accept) wire.append(el('div', 'Accept: ' + xml.accept, 'hdr'));
+  if (xml && xml.text !== undefined) {
+    options.headers['Content-Type'] = xml.type;
+    options.body = xml.text;
+    wire.append(el('div', 'Content-Type: ' + xml.type, 'hdr'), el('pre', xml.text));
+  }
   if (body !== undefined) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
@@ -359,6 +396,38 @@ async function call(method, url, wireId, body) {
   try { data = JSON.parse(text); shown = JSON.stringify(data, null, 2); } catch (e) { data = text; }
   wire.append(el('pre', shown || '(empty body)'));
   return { ok: res.ok, status: res.status, data };
+}
+
+// Finds the method of YOUR code that answers a request, from /actuator/mappings. Useful when you show
+// the project to somebody: press a button here, then open that class in IntelliJ.
+let knownHandlers = null;
+async function handlers() {
+  if (knownHandlers) return knownHandlers;
+  const found = [];
+  try {
+    const doc = await fetch('/actuator/mappings').then(x => x.json());
+    Object.values(doc.contexts || {}).forEach(c => Object.values((c.mappings || {}).dispatcherServlets || {}).flat().forEach(m => {
+      const d = m.details, when = d && d.requestMappingConditions;
+      if (!d || !d.handlerMethod || !when) return;
+      (when.patterns || []).forEach(p => found.push({ methods: when.methods || [], pattern: p,
+        test: new RegExp('^' + p.replace(/[.+?^$()\[\]\\]/g, '\\$&').replace(/\{[^}]+\}/g, '[^/]+') + '$'),
+        xml: (when.produces || []).some(x => /xml/.test(x.mediaType)), cls: d.handlerMethod.className, name: d.handlerMethod.name }));
+    }));
+  } catch (e) { return found; }
+  return knownHandlers = found;
+}
+async function answeredBy(method, url, accept) {
+  const path = url.split('?')[0];
+  const fits = (await handlers()).filter(h => h.test.test(path) && (h.methods.length === 0 || h.methods.includes(method)));
+  if (fits.length === 0) return null;
+  const params = h => (h.pattern.match(/\{/g) || []).length;
+  const wantsXml = /xml/.test(accept);
+  fits.sort((a, b) => (a.xml === wantsXml ? 0 : 1) - (b.xml === wantsXml ? 0 : 1) || params(a) - params(b));
+  const simple = fits[0].cls.split('.').pop();
+  const line = el('div', 'answered by ' + simple + '.' + fits[0].name + '(...)   in ' + fits[0].cls.split('.').slice(0, -1).join('.'), 'by');
+  line.title = 'Click to copy "' + simple + '", then press Shift twice in IntelliJ and paste it.';
+  line.addEventListener('click', () => { navigator.clipboard.writeText(simple).then(() => { line.textContent = 'copied: ' + simple; }).catch(() => {}); });
+  return line;
 }
 
 function locked(out, ticket, what) {
@@ -553,14 +622,14 @@ function passengerTable(passengers) {
   if (!Array.isArray(passengers)) return el('div', 'Expected a JSON array, got something else. See the response below.', 'empty');
   if (passengers.length === 0) return el('div', 'No passengers yet (an empty list). Register one above.', 'empty');
   const wrap = el('div', null, 'scroll'), table = el('table'), head = el('tr'), body = el('tbody');
-  ['Id', 'First name', 'Last name', 'Email', 'Passport', ''].forEach(h => head.append(el('th', h)));
+  ['Id', 'First name', 'Last name', 'Email', 'Passport', 'Version', ''].forEach(h => head.append(el('th', h)));
   passengers.forEach(p => {
     const tr = el('tr');
     [p.id, p.firstName, p.lastName, p.email].forEach(v => tr.append(el('td', v == null ? '—' : String(v))));
     const passport = el('td');
     if (p.passportNumber != null) passport.append(el('span', 'exposed: ' + p.passportNumber + '  (ticket 2.6)', 'exposed'));
     else passport.textContent = p.passportMasked ?? '—';
-    tr.append(passport);
+    tr.append(passport, el('td', p.version == null ? '—' : String(p.version)));
     const action = el('td'), remove = el('button', 'Remove', 'danger small');
     remove.addEventListener('click', async () => {
       await call('DELETE', '/api/passengers/' + encodeURIComponent(p.id), 'passengersWire');
@@ -572,6 +641,29 @@ function passengerTable(passengers) {
   });
   const thead = el('thead'); thead.append(head); table.append(thead, body); wrap.append(table);
   return wrap;
+}
+
+// Stage 8: two people open the same passenger, then both save (ticket 8.2). It uses a passenger of its
+// own, who is removed at the end, so your data is not touched.
+async function twoEditors() {
+  const out = $('passengersOut');
+  const json = (method, url, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: body && JSON.stringify(body) });
+  const details = { firstName: 'Demo', lastName: 'Passenger', email: 'demo@example.com', passportNumber: 'DEMO12345' };
+  const created = await json('POST', '/api/passengers', details);
+  if (!created.ok) { out.replaceChildren(el('div', 'The demonstration could not register its passenger.', 'empty')); return; }
+  const seen = await created.json(), url = '/api/passengers/' + seen.id;
+  const form = change => Object.assign({}, details, seen.version == null ? {} : { version: seen.version }, change);
+  const first = await json('PUT', url, form({ lastName: 'EditorOne' }));
+  const second = await call('PUT', url, 'passengersWire', form({ email: 'editor.two@example.com' }));
+  const now = await fetch(url).then(x => x.json()).catch(() => ({}));
+  await json('DELETE', url);
+  const list = await fetch('/api/passengers').then(x => x.json()).catch(() => []);
+  const safe = second.status === 409 && now.lastName === 'EditorOne';
+  out.replaceChildren(el('div', 'Two people opened the same passenger (version ' + (seen.version ?? 'none') + '). One saved the last name "EditorOne": '
+      + first.status + '. The other saved the old form with a new email: ' + second.status + '. The last name is now "' + now.lastName + '". '
+      + (safe ? 'The second person was told, and the first change is safe.' : 'The first change is lost, and nobody was told (ticket 8.2).'), safe ? 'yes' : 'no'),
+      passengerTable(list));
 }
 
 async function loadPassengers() {
@@ -760,7 +852,7 @@ async function showBookings() {
   if (r.data.length === 0) {
     parts.push(el('div', 'This flight has no bookings yet.', 'empty'));
   } else {
-    parts.push(simpleTable(['Booking', 'Passenger', 'Status', 'Price', 'Booked at', ''], r.data.map(b => {
+    parts.push(simpleTable(['Booking', 'Passenger', 'Status', 'Fare', 'Price', 'Booked at', ''], r.data.map(b => {
       const actions = el('span');
       const bags = el('button', 'Luggage', 'ghost small');
       bags.addEventListener('click', () => { $('lBooking').value = b.id; showLuggage(); });
@@ -777,7 +869,7 @@ async function showBookings() {
         actions.append(stop);
       }
       return ['#' + b.id, knownPassengers[b.passengerId] || 'passenger ' + b.passengerId, statusBadge(b.status),
-              money(b.priceEur), when(b.bookedAt), actions];
+              b.fare, money(b.priceEur), when(b.bookedAt), actions];
     })));
   }
   const waiting = await fetch('/api/flights/' + flightId + '/standby').then(x => x.ok ? x.json() : null).catch(() => null);
@@ -798,6 +890,7 @@ async function bookFlight() {
   const body = { passengerId: $('bPassenger').value === '' ? null : Number($('bPassenger').value),
                  priceEur: $('bPrice').value === '' ? null : Number($('bPrice').value) };
   if ($('bStandby').checked) body.standby = true;
+  if ($('bFare').value) body.fare = $('bFare').value;
   const flightId = $('bFlight').value;
   const out = $('bookOut');
   if (!flightId) { out.replaceChildren(el('div', 'Choose a flight first.', 'empty')); return; }
@@ -867,6 +960,50 @@ async function showSales() {
     return [s.flightNumber, s.confirmedBookings + ' of ' + s.totalSeats, s.standbyBookings, money(s.ticketRevenueEur),
             money(s.luggageFeesEur), load];
   })));
+}
+
+async function showSalesXml() {
+  const out = $('salesOut');
+  const r = await call('GET', '/api/reports/sales', 'salesWire', undefined, { accept: 'application/xml' });
+  if (r.ok && typeof r.data === 'string' && r.data.includes('<salesReport')) {
+    out.replaceChildren(el('div', 'The same report as XML, see below.', 'yes'));
+  } else locked(out, '8.3', 'The report as XML');
+}
+
+const escapeXml = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+async function askSoap() {
+  const out = $('soapOut'), number = $('soNumber').value.trim();
+  const envelope = '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"\n                  xmlns:s="http://airline.example/seats">\n'
+    + '  <soapenv:Body>\n    <s:getSeatsRequest>\n      <s:flightNumber>' + escapeXml(number) + '</s:flightNumber>\n    </s:getSeatsRequest>\n  </soapenv:Body>\n</soapenv:Envelope>';
+  const r = await call('POST', '/services', 'soapWire', undefined, { accept: 'text/xml', type: 'text/xml; charset=utf-8', text: envelope });
+  const doc = typeof r.data === 'string' ? new DOMParser().parseFromString(r.data, 'text/xml') : null;
+  const text = name => { const e = doc && doc.getElementsByTagNameNS('*', name)[0]; return e ? e.textContent : null; };
+  if (text('faultstring') != null) {
+    out.replaceChildren(el('div', 'A SOAP fault (' + text('faultcode') + '): ' + text('faultstring'), 'no'));
+  } else if (text('freeSeats') != null) {
+    out.replaceChildren(el('div', text('flightNumber') + ': ' + text('freeSeats') + ' of ' + text('totalSeats') + ' seats are free, ' + text('bookedSeats') + ' booked.', 'yes'));
+  } else locked(out, '8.4', 'The SOAP service');
+}
+
+const XBRL_SAMPLE = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance"',
+  '            xmlns:iso4217="http://www.xbrl.org/2003/iso4217"',
+  '            xmlns:bank="http://bank.example/taxonomy/2026">',
+  '  <xbrli:context id="end2026">',
+  '    <xbrli:entity><xbrli:identifier scheme="http://bank.example/ids">EXAMPLE1</xbrli:identifier></xbrli:entity>',
+  '    <xbrli:period><xbrli:instant>2026-12-31</xbrli:instant></xbrli:period>',
+  '  </xbrli:context>',
+  '  <xbrli:unit id="eur"><xbrli:measure>iso4217:EUR</xbrli:measure></xbrli:unit>',
+  '  <bank:BankName contextRef="end2026">Example Bank</bank:BankName>',
+  '  <bank:TotalAssets contextRef="end2026" unitRef="eur" decimals="0">1250000</bank:TotalAssets>',
+  '</xbrli:xbrl>'].join('\n');
+async function readXbrl() {
+  const out = $('xbrlOut');
+  const r = await call('POST', '/api/xbrl/facts', 'xbrlWire', undefined, { accept: 'application/json', type: 'application/xml', text: $('xbText').value });
+  if (notBuilt(r) || r.status === 405) return locked(out, '8.5', 'The XBRL reader');
+  if (!r.ok || !Array.isArray(r.data)) return problem(out, r);
+  out.replaceChildren(simpleTable(['Concept', 'Value', 'Unit', 'Period'], r.data.map(f => [f.concept, f.value, f.unit, f.period])));
 }
 
 async function findRoute() {
@@ -958,6 +1095,7 @@ $('eSave').addEventListener('click', () => changeFlight('PUT', editBody(), '2.2'
 $('aRemove').addEventListener('click', () => changeFlight('DELETE', undefined, '2.4', 'Removing a flight'));
 $('nGo').addEventListener('click', addFlight);
 $('pGo').addEventListener('click', addPassenger);
+$('pTwo').addEventListener('click', twoEditors);
 $('nBad').addEventListener('click', () => {
   $('nNumber').value = 'al-7'; $('nOrigin').value = 'TIA'; $('nDest').value = 'VIE'; $('nTime').value = ''; $('nSeats').value = '0';
 });
@@ -973,6 +1111,10 @@ $('lGo').addEventListener('click', addLuggage);
 $('lShow').addEventListener('click', () => showLuggage());
 $('mGo').addEventListener('click', showManifest);
 $('sGo').addEventListener('click', showSales);
+$('sXml').addEventListener('click', showSalesXml);
+$('soGo').addEventListener('click', askSoap);
+$('xbText').value = XBRL_SAMPLE;
+$('xbGo').addEventListener('click', readXbrl);
 $('rtGo').addEventListener('click', findRoute);
 $('tGo').addEventListener('click', () => { timetablePage = 0; loadTimetable(); });
 $('tPrev').addEventListener('click', () => { if (timetablePage > 0) { timetablePage--; loadTimetable(); } });

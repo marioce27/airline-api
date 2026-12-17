@@ -47,6 +47,12 @@ public final class Request {
         return header("Content-Type", "application/json");
     }
 
+    /** Sends this text as an XML request body (Content-Type: application/xml). */
+    public Request xml(String xmlBody) {
+        this.body = xmlBody;
+        return header("Content-Type", "application/xml");
+    }
+
     public Response send() {
         String description = describe();
         try {

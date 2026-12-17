@@ -107,3 +107,17 @@ You have been relying on my tests. Now you write your own, and make the project 
 
 Your tests in stage 7 are graded by running them against your code and against broken versions of it.
 A test is only worth something if it fails when the code is wrong.
+
+## Stage 8: Enterprise extras (optional, ready)
+
+Six small features around things that banks, insurers and consulting firms ask for. They do not depend
+on each other; only 8.3 helps with 8.4.
+
+| Ticket | Feature | You practise |
+|---|---|---|
+| [8.1](stage-8/01-fare-types.md) | Economy and business fares | polymorphism: an interface with one class per fare |
+| [8.2](stage-8/02-two-editors.md) | Two people edit the same passenger | optimistic locking, compared with the lock of 6.2 |
+| [8.3](stage-8/03-report-as-xml.md) | The sales report as XML | XML, JAXB, content negotiation |
+| [8.4](stage-8/04-seats-over-soap.md) | Free seats over SOAP | XSD, WSDL, contract first |
+| [8.5](stage-8/05-read-xbrl.md) | Read an XBRL file | XBRL, reading XML from outside safely |
+| [8.6](stage-8/06-postgresql.md) | Run on real PostgreSQL (not checked) | Docker Compose, Spring profiles |

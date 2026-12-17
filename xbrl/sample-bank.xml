@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A small XBRL instance document for ticket 8.5. The bank, the numbers and the taxonomy are made up. -->
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance"
+            xmlns:link="http://www.xbrl.org/2003/linkbase"
+            xmlns:xlink="http://www.w3.org/1999/xlink"
+            xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+            xmlns:bank="http://bank.example/taxonomy/2026">
+
+  <!-- Which dictionary of concepts (taxonomy) this report uses. -->
+  <link:schemaRef xlink:type="simple" xlink:href="http://bank.example/taxonomy/2026/bank.xsd"/>
+
+  <!-- Contexts: about whom and about which time a fact speaks. -->
+  <xbrli:context id="end2026">
+    <xbrli:entity><xbrli:identifier scheme="http://bank.example/ids">EXAMPLE1</xbrli:identifier></xbrli:entity>
+    <xbrli:period><xbrli:instant>2026-12-31</xbrli:instant></xbrli:period>
+  </xbrli:context>
+  <xbrli:context id="end2025">
+    <xbrli:entity><xbrli:identifier scheme="http://bank.example/ids">EXAMPLE1</xbrli:identifier></xbrli:entity>
+    <xbrli:period><xbrli:instant>2025-12-31</xbrli:instant></xbrli:period>
+  </xbrli:context>
+  <xbrli:context id="year2026">
+    <xbrli:entity><xbrli:identifier scheme="http://bank.example/ids">EXAMPLE1</xbrli:identifier></xbrli:entity>
+    <xbrli:period>
+      <xbrli:startDate>2026-01-01</xbrli:startDate>
+      <xbrli:endDate>2026-12-31</xbrli:endDate>
+    </xbrli:period>
+  </xbrli:context>
+
+  <!-- Units: in what a number is measured. "pure" is a number without a unit. -->
+  <xbrli:unit id="eur"><xbrli:measure>iso4217:EUR</xbrli:measure></xbrli:unit>
+  <xbrli:unit id="pure"><xbrli:measure>xbrli:pure</xbrli:measure></xbrli:unit>
+
+  <!-- The facts. -->
+  <bank:BankName contextRef="end2026">Example Bank</bank:BankName>
+  <bank:TotalAssets contextRef="end2026" unitRef="eur" decimals="0">1250000</bank:TotalAssets>
+  <bank:TotalAssets contextRef="end2025" unitRef="eur" decimals="0">1100000</bank:TotalAssets>
+  <bank:Equity contextRef="end2026" unitRef="eur" decimals="0">140000</bank:Equity>
+  <bank:ProfitOrLoss contextRef="year2026" unitRef="eur" decimals="0">-8500</bank:ProfitOrLoss>
+  <bank:CapitalRatio contextRef="end2026" unitRef="pure" decimals="3">0.162</bank:CapitalRatio>
+  <bank:NumberOfEmployees contextRef="end2026" unitRef="pure" decimals="0">310</bank:NumberOfEmployees>
+</xbrli:xbrl>

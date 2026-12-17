@@ -61,6 +61,27 @@
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>3.2.1</version>
         </dependency>
+        <!-- Stage 8: SOAP web services, and JAXB, which turns Java objects into XML and back. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webservices</artifactId>
+        </dependency>
+        <!-- Writes the WSDL, the description of a SOAP service. -->
+        <dependency>
+            <groupId>wsdl4j</groupId>
+            <artifactId>wsdl4j</artifactId>
+        </dependency>
+        <!-- Stage 8: lets the same application run on a real PostgreSQL server (ticket 8.6). -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
         <!-- Lets the control panel show which beans Spring created and what each one depends on. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

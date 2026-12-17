@@ -16,3 +16,6 @@ target/
 
 ### The database files of the running application (stage 5) ###
 data/
+
+### Passwords for Docker Compose (stage 8) ###
+.env

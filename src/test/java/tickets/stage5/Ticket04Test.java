@@ -17,8 +17,8 @@ class Ticket04Test extends Stage5Support {
         db.expectTable(table);
         Set<String> actual = db.columnsOf(table);
         Set<String> expected = new java.util.TreeSet<>(List.of(columns));
-        if (!actual.equals(expected)) {
-            Assertions.fail("The table " + table + " should have exactly the columns " + expected
+        if (!actual.containsAll(expected)) { // later tickets may add columns
+            Assertions.fail("The table " + table + " should have the columns " + expected
                     + ", but it has " + actual + ".");
         }
     }

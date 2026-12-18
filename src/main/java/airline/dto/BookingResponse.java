@@ -1,5 +1,6 @@
 package airline.dto;
 
+import airline.fare.FareType;
 import airline.model.Booking;
 import airline.model.BookingStatus;
 
@@ -11,7 +12,8 @@ public record BookingResponse(int id,
                               int passengerId,
                               BookingStatus status,
                               BigDecimal priceEur,
-                              LocalDateTime bookedAt) {
+                              LocalDateTime bookedAt,
+                              FareType fare) {
 
     public static BookingResponse from(Booking booking) {
         return new BookingResponse(
@@ -20,6 +22,7 @@ public record BookingResponse(int id,
                 booking.getPassenger().getId(),
                 booking.getStatus(),
                 booking.getPriceEur(),
-                booking.getBookedAt());
+                booking.getBookedAt(),
+                booking.getFare());
     }
 }

@@ -1,0 +1,5 @@
+ALTER TABLE bookings
+    ADD COLUMN fare VARCHAR(10) DEFAULT 'ECONOMY' NOT NULL;
+
+ALTER TABLE bookings
+    ADD CONSTRAINT bookings_fare_check CHECK (fare IN ('ECONOMY', 'BUSINESS'));

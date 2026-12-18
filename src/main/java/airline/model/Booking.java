@@ -1,6 +1,7 @@
 package airline.model;
 
 
+import airline.fare.FareType;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -34,15 +35,20 @@ public class Booking {
     @Column(name = "booked_at", nullable = false)
     private LocalDateTime bookedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private FareType fare;
+
     protected Booking() {
     }
 
-    public Booking(Flight flight, Passenger passenger, BigDecimal priceEur, LocalDateTime bookedAt, BookingStatus status) {
+    public Booking(Flight flight, Passenger passenger, BigDecimal priceEur, LocalDateTime bookedAt, BookingStatus status, FareType fare) {
         this.flight = flight;
         this.passenger = passenger;
         this.priceEur = priceEur;
         this.bookedAt = bookedAt;
         this.status = status;
+        this.fare = fare;
     }
 
     public Integer getId() { return id; }
@@ -51,6 +57,7 @@ public class Booking {
     public BookingStatus getStatus() { return status; }
     public BigDecimal getPriceEur() { return priceEur; }
     public LocalDateTime getBookedAt() { return bookedAt; }
+    public FareType getFare(){return fare;}
 
     public void cancel() {
         this.status = BookingStatus.CANCELLED;

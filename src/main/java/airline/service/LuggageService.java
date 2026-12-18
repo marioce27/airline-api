@@ -7,6 +7,7 @@ import airline.dto.LuggageResponse;
 import airline.dto.NewLuggage;
 import airline.exception.ConflictException;
 import airline.exception.NotFoundException;
+import airline.fare.Fare;
 import airline.model.Booking;
 import airline.model.BookingStatus;
 import airline.model.Luggage;
@@ -56,19 +57,22 @@ public class LuggageService {
 
         // the fee
         int alreadyKg = totalWeight(pieces);
-        BigDecimal fee = feeFor(alreadyKg, request.weightKg());
+        int newKg = request.weightKg();
+
+        BigDecimal fee = feeFor(booking.getFare().fare(), alreadyKg, newKg);
 
         Luggage saved = luggageRepository.save(new Luggage(booking, request.weightKg(), fee));
+
         return LuggageResponse.from(saved);
     }
 
 
-    BigDecimal feeFor(int alreadyKg, int newKg) {
-        int free = airlineProperties.freeBaggageKg();
+    BigDecimal feeFor(Fare fare, int alreadyKg, int newKg) {
+        int free = fare.freeBaggageKg(airlineProperties);
         int overBefore = Math.max(0, alreadyKg - free);
         int overAfter = Math.max(0, alreadyKg + newKg - free);
         int paidKg = overAfter - overBefore;
-        return airlineProperties.extraKgFeeEur().multiply(BigDecimal.valueOf(paidKg));
+        return fare.extraKgFeeEur(airlineProperties).multiply(BigDecimal.valueOf(paidKg));
     }
 
     private int totalWeight(List<Luggage> pieces) {
@@ -80,9 +84,9 @@ public class LuggageService {
     }
 
     public LuggageList forBooking(Integer bookingId) {
-        if (!bookingRepository.existsById(bookingId)) {
-            throw new NotFoundException("There is no booking with this id: " + bookingId);
-        }
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("There is no booking with this id: " + bookingId));
 
         List<Luggage> pieces = luggageRepository.findByBookingIdOrderByIdAsc(bookingId);
 
@@ -93,8 +97,11 @@ public class LuggageService {
             totalFee = totalFee.add(piece.getFeeEur());
         }
 
+        int allowanceKg = booking.getFare().fare().freeBaggageKg(airlineProperties);
+
+
         return new LuggageList(bookingId, items, totalWeight(pieces), totalFee,
-                airlineProperties.freeBaggageKg());
+                allowanceKg);
     }
 
 

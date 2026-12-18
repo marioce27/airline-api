@@ -1,6 +1,7 @@
 package airline.service;
 
 
+import airline.fare.FareType;
 import airline.model.Passenger;
 import airline.repository.BookingRepository;
 import airline.repository.FlightRepository;
@@ -70,7 +71,11 @@ public class BookingServiceTest {
     }
 
     private NewBooking request(boolean standby) {
-        return new NewBooking(PASSENGER_ID, new BigDecimal("129.50"), standby);
+        return request(standby, null);                 // no fare given
+    }
+
+    private NewBooking request(boolean standby, FareType fare) {
+        return new NewBooking(PASSENGER_ID, new BigDecimal("129.50"), standby, fare);
     }
 
     //helpers to tell the mocks what to answer
@@ -110,7 +115,7 @@ public class BookingServiceTest {
     //helper for bookings
     private Booking booking(Integer id, BookingStatus status) {
         Booking booking = new Booking(flight(3, FlightStatus.SCHEDULED), passenger,
-                new BigDecimal("99.00"), LocalDateTime.now(), status);
+                new BigDecimal("99.00"), LocalDateTime.now(), status, FareType.ECONOMY);
         ReflectionTestUtils.setField(booking, "id", id);
         return booking;
     }
@@ -273,6 +278,32 @@ public class BookingServiceTest {
                 .isInstanceOf(NotFoundException.class);
 
         verify(flights, never()).findByIdForUpdate(any());
+    }
+
+    @Test
+    void aBookingWithoutAFareIsEconomy() {
+        flightExists(flight(3, FlightStatus.SCHEDULED));
+        passengerExists();
+        confirmedSeats(0);
+        saveGivesBackWhatItGets();
+
+        BookingResponse result = service.book(FLIGHT_ID, request(false));   // no fare
+
+        assertThat(result.fare()).isEqualTo(FareType.ECONOMY);
+        assertThat(theSavedBooking().getFare()).isEqualTo(FareType.ECONOMY);
+    }
+
+    @Test
+    void aBusinessFareIsKeptOnTheBooking() {
+        flightExists(flight(3, FlightStatus.SCHEDULED));
+        passengerExists();
+        confirmedSeats(0);
+        saveGivesBackWhatItGets();
+
+        BookingResponse result = service.book(FLIGHT_ID, request(false, FareType.BUSINESS));
+
+        assertThat(result.fare()).isEqualTo(FareType.BUSINESS);
+        assertThat(theSavedBooking().getFare()).isEqualTo(FareType.BUSINESS);
     }
 
 

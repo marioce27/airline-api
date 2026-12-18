@@ -67,7 +67,7 @@ public class BookingService {
                     + flight.getTotalSeats() + " seats are booked.");
         }
 
-        Booking booking = new Booking(flight, passenger, request.priceEur(), LocalDateTime.now(), status);
+        Booking booking = new Booking(flight, passenger, request.priceEur(), LocalDateTime.now(), status, request.chosenFare());
         return BookingResponse.from(bookingRepository.save(booking));
 
     }
